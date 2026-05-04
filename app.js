@@ -36,7 +36,6 @@ const DESTINATIONS = [
   { name: "Buckman Bungalow @ McLean", lat: 0, lon: 0 },
   { name: "Petro Palace @ McLean", lat: 0, lon: 0 },
   { name: "Landon Land @ Ballston", lat: 0, lon: 0 },
-  { name: "Tysons Corner Mall", lat: 38.9169789, lon: -77.2231140 },
   { name: "WC Smith @ Navy Yard", lat: 0, lon: 0 },
   { name: "DCA Airport", lat: 0, lon: 0 },
   { name: "Dulles Airport", lat: 0, lon: 0 },
