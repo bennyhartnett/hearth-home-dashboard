@@ -38,6 +38,8 @@ const DESTINATIONS = [
   { name: "Landon Land @ Ballston", lat: 0, lon: 0 },
   { name: "Tysons Corner Mall", lat: 38.9169789, lon: -77.2231140 },
   { name: "WC Smith @ Navy Yard", lat: 0, lon: 0 },
+  { name: "DCA Airport", lat: 0, lon: 0 },
+  { name: "Dulles Airport", lat: 0, lon: 0 },
   { name: "Mountain House @ Luray", lat: 0, lon: 0 }
 ];
 
@@ -222,6 +224,10 @@ function formatMiles(value) {
 
 function formatDuration(seconds) {
   const minutes = Math.max(1, Math.round(seconds / 60));
+  return formatMinutes(minutes);
+}
+
+function formatMinutes(minutes) {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
@@ -708,11 +714,13 @@ async function updateDriveTimes(location) {
     return row;
   }));
 
+  rows.sort((a, b) => a.minutes - b.minutes);
+
   rows.forEach((row) => {
     container.append(createDataButton(
       row.name,
       formatMiles(row.miles),
-      `${row.minutes} min`,
+      formatMinutes(row.minutes),
       "car",
       () => showRoute(row.name)
     ));
