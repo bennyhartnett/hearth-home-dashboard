@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#06100c">
+    <meta name="custom-display-build" content="1">
+    <title>Home · TV</title>
+    <link rel="stylesheet" href="tv.css?v=1">
+  </head>
+  <body>
+    <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
+    <div id="canvas">
+      <div id="scene" aria-hidden="true">
+        <img id="sceneA" class="scene-img visible" alt="">
+        <img id="sceneB" class="scene-img" alt="">
+        <div class="scrim"></div>
+      </div>
+
+      <main id="stage">
+        <section class="time-block">
+          <h1 id="clock"><span class="clock-main">--:--</span><span class="clock-tail"></span></h1>
+          <p id="dateLine" class="date-line"></p>
+          <div class="status-pills">
+            <div id="trashPill" class="pill pill-warn glass" hidden>
+              <span class="pill-dot" aria-hidden="true"></span><span>Trash day tomorrow</span>
+            </div>
+            <div id="networkPill" class="pill glass" hidden>
+              <span class="pill-dot offline" aria-hidden="true"></span><span>Offline</span>
+            </div>
+            <div id="homelabPill" class="pill glass" hidden>
+              <span id="homelabDot" class="pill-dot" aria-hidden="true"></span><span id="homelabLabel"></span>
+            </div>
+          </div>
+        </section>
+
+        <article class="weather-card glass">
+          <div id="skyScene" class="sky-scene night clear" aria-hidden="true">
+            <div class="stars"></div>
+            <div class="sun"></div>
+            <div class="moon"></div>
+            <div class="cloud cloud-a"></div>
+            <div class="cloud cloud-b"></div>
+            <div class="rain"></div>
+            <div class="snow"></div>
+            <div class="bolt"></div>
+            <div class="weather-overlay">
+              <div class="temperature-row">
+                <span id="currentTemp" class="temperature">--</span><span class="degree">&deg;</span>
+              </div>
+              <p id="feelsLike" class="feels-like">Feels like --&deg;</p>
+              <p id="weatherSummary" class="summary">Weather</p>
+              <p id="locationLabel" class="overlay-location">Home</p>
+            </div>
+          </div>
+
+          <div class="sun-times">
+            <div><span class="metric-label">High</span><strong id="highTemp">--&deg;</strong></div>
+            <div><span class="metric-label">Low</span><strong id="lowTemp">--&deg;</strong></div>
+          </div>
+
+          <div class="weather-metrics">
+            <div><span class="metric-label">Sunrise</span><strong id="sunriseTime">--</strong></div>
+            <div><span class="metric-label">Sunset</span><strong id="sunsetTime">--</strong></div>
+            <div><span class="metric-label">Humidity</span><strong id="humidity">--%</strong></div>
+            <div><span class="metric-label">Wind</span><strong id="wind">--</strong></div>
+            <div><span class="metric-label">Air Quality</span><strong id="airQuality">--</strong></div>
+            <div><span class="metric-label">Rain Next</span><strong id="rainSoon">--</strong></div>
+          </div>
+          <p id="updatedLine" class="updated-line"></p>
+        </article>
+
+        <section class="forecast glass" aria-label="Forecast">
+          <div id="hourlyStrip" class="hourly-strip"></div>
+          <div class="forecast-divider" aria-hidden="true"></div>
+          <div id="dailyList" class="daily-list"></div>
+        </section>
+      </main>
+    </div>
+    <script src="tv.js?v=1"></script>
+  </body>
+</html>

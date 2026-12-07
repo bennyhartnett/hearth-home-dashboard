@@ -63,6 +63,18 @@ The dashboard enforces a minimum 5-minute general refresh and keeps provider-spe
 - The bundled map image makes no recurring network requests.
 - GitHub Pages update check: 1 lightweight HTML check per minute, far below the 100 GB/month soft bandwidth limit for a single private kiosk display.
 
+## TV Screensaver
+
+`tv/` is a landscape (1920x1080) version of the display for a Fire TV screensaver. It uses the same scene photos, weather logic, glass styling, trash-day pill and build-marker auto-reload as the wall display, and the same rules: no keys, no committed location, last good data instead of samples.
+
+It is shown by a small Android screensaver app (in the separate `firetv-mcp` project) that loads `https://YOUR_USER.github.io/YOUR_REPO/tv/`. Device-only settings use the same one-time URL pattern; the app's ADB config receiver applies them without taking over the screen:
+
+```text
+https://YOUR_USER.github.io/YOUR_REPO/tv/?saveLocalSettings=1&locationLabel=Home&fallbackLat=LATITUDE&fallbackLon=LONGITUDE&homelabUrl=http://127.0.0.1:8780/
+```
+
+`homelabUrl` is optional. It points at a loopback-only status server reached from the TV through `adb reverse`; without it the home-lab pill stays hidden. Bump the TV page's `custom-display-build`, `tv.css?v=` and `tv.js?v=` together, separately from the wall display's build.
+
 ## Deploy Notes
 
 After the page has loaded this release once, it checks the deployed dashboard every minute and automatically reloads when the `custom-display-build` marker in `index.html` changes. Bump the `custom-display-build` value plus the `styles.css?v=...` and `app.js?v=...` query strings together for each dashboard deploy so the display picks up the new build without a manual refresh.
