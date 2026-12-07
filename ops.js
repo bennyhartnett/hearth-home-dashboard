@@ -122,14 +122,21 @@
     while (target.firstChild) target.removeChild(target.firstChild);
     for (const child of children) target.appendChild(child);
   }
+  let publisherPeriod = "daily";
+  function renderPublisherCounts() {
+    TysonsStatus.render(root.querySelector("[data-publisher-counts]"), {
+      chronological: true, todayMarker: true, period: publisherPeriod
+    });
+  }
   let inFlight = false;
   async function refresh() {
     if (inFlight) return;
     inFlight = true;
     try {
       const data = await Promise.all(configured.map(read));
-      TysonsStatus.render(root.querySelector("[data-publisher-counts]"));
       const report = TysonsStatus.latest(data);
+      TysonsStatus.ingest(report);
+      renderPublisherCounts();
       const status = report?.result === "running" ? "Running" : report?.result === "failed" ? "Last run failed" : "";
       const last = report?.last_success_at ? timestamp(report.last_success_at) : "";
       const next = report?.next_run_at ? timestamp(report.next_run_at) : "";
@@ -144,4 +151,8 @@
   }
   refresh();
   setInterval(refresh, 30000);
+  setInterval(() => {
+    publisherPeriod = TysonsStatus.nextPeriod(publisherPeriod);
+    renderPublisherCounts();
+  }, 10000);
 })();
