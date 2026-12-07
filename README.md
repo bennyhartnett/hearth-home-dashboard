@@ -70,10 +70,10 @@ The dashboard enforces a minimum 5-minute general refresh and keeps provider-spe
 It is shown by a small Android screensaver app (in the separate `firetv-mcp` project) that loads `https://YOUR_USER.github.io/YOUR_REPO/tv/`. Device-only settings use the same one-time URL pattern; the app's ADB config receiver applies them without taking over the screen:
 
 ```text
-https://YOUR_USER.github.io/YOUR_REPO/tv/?saveLocalSettings=1&locationLabel=Home&fallbackLat=LATITUDE&fallbackLon=LONGITUDE&homelabUrl=http://127.0.0.1:8780/
+https://YOUR_USER.github.io/YOUR_REPO/tv/?saveLocalSettings=1&locationLabel=Home&fallbackLat=LATITUDE&fallbackLon=LONGITUDE&statusUrls=DellRugged=http://127.0.0.1:8791/,Home%20lab=http://127.0.0.1:8792/
 ```
 
-`homelabUrl` is optional. It points at a loopback-only status server reached from the TV through `adb reverse`; without it the home-lab pill stays hidden. Bump the TV page's `custom-display-build`, `tv.css?v=` and `tv.js?v=` together, separately from the wall display's build.
+`statusUrls` is optional. It is a comma-separated list of `Name=URL` entries, one for each computer running a status agent (`homelab/status-agent.ps1`). Each computer serves its status on its own 127.0.0.1 port and maps that port onto the TV with its own `adb reverse`. Every card loads, or shows Offline, independently, so any computer can be off. Each card shows CPU, GPU, RAM (used / total), internet (latency, connection, throughput) and power (plugged in, battery %). Without `statusUrls` the cards stay hidden. The weather card also shows rain in inches for today and the next 7 days, and the forecast cards show rain amounts. Bump the TV page's `custom-display-build`, `tv.css?v=` and `tv.js?v=` together, separately from the wall display's build.
 
 ## Deploy Notes
 

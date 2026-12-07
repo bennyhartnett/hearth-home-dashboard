@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="3">
+    <meta name="custom-display-build" content="4">
     <title>Home · TV</title>
-    <link rel="stylesheet" href="tv.css?v=3">
+    <link rel="stylesheet" href="tv.css?v=4">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -28,10 +28,8 @@
             <div id="networkPill" class="pill glass" hidden>
               <span class="pill-dot offline" aria-hidden="true"></span><span>Offline</span>
             </div>
-            <div id="homelabPill" class="pill glass" hidden>
-              <span id="homelabDot" class="pill-dot" aria-hidden="true"></span><span id="homelabLabel"></span>
-            </div>
           </div>
+          <section id="devices" class="devices" aria-label="Computers" hidden></section>
         </section>
 
         <article class="weather-card glass">
@@ -66,6 +64,8 @@
             <div><span class="metric-label">Wind</span><strong id="wind">--</strong></div>
             <div><span class="metric-label">Air Quality</span><strong id="airQuality">--</strong></div>
             <div><span class="metric-label">Rain Next</span><strong id="rainSoon">--</strong></div>
+            <div><span class="metric-label">Rain Today</span><strong id="rainToday">--</strong></div>
+            <div><span class="metric-label">Rain 7 Days</span><strong id="rainWeek">--</strong></div>
           </div>
           <p id="updatedLine" class="updated-line"></p>
         </article>
@@ -77,6 +77,6 @@
         </section>
       </main>
     </div>
-    <script src="tv.js?v=3"></script>
+    <script src="tv.js?v=4"></script>
   </body>
 </html>
