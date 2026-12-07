@@ -384,3 +384,53 @@ body {
 
 /* Rain amounts on forecast cards */
 .precip { font-style: normal; font-size: 16px; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+
+/* Build 6: clock row with the Fire TV card beside it; computer cards below (later rules win) */
+.time-block { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-items: start; }
+#clock { grid-column: 1; grid-row: 1; font-size: 188px; }
+.date-line { grid-column: 1; grid-row: 2; margin-top: 14px; font-size: 40px; }
+.status-pills { grid-column: 1; grid-row: 3; margin-top: 18px; }
+.status-pills:not(:has(.pill:not([hidden]))) { display: none; }
+.devices { grid-column: 1 / -1; grid-row: 4; margin-top: 26px; }
+
+.tv-card {
+  grid-column: 2; grid-row: 1 / span 3; align-self: start; justify-self: end;
+  width: 100%; max-width: 500px; padding: 20px 22px; display: grid; gap: 10px; text-shadow: none;
+}
+.tv-card[hidden] { display: none; }
+.tv-card header { display: flex; align-items: center; gap: 12px; }
+.tv-card h3 { font-size: 26px; font-weight: 600; }
+.tv-storage { display: grid; gap: 8px; }
+.tv-links-line { align-items: center; }
+.tv-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.link-chip { font-size: 17px; font-weight: 600; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); }
+.link-chip.ok::before { content: "✓ "; color: var(--accent); }
+.link-chip.bad { color: var(--red); border-color: rgba(255, 106, 106, 0.4); }
+
+.device-card { gap: 10px; padding: 18px 22px; }
+.device-card h3 { font-size: 26px; }
+.device-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.device-stat { padding: 10px 12px; gap: 5px; }
+.device-stat strong { font-size: 28px; }
+.device-stat small { font-size: 14px; }
+.device-line { font-size: 19px; gap: 12px; }
+.device-line .metric-label { flex: 0 0 86px; font-size: 14px; }
+.device-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.device-line .spark { margin-left: auto; flex: 0 0 auto; }
+.device-line.warn .device-text { color: var(--accent-2); }
+.device-line.danger .device-text { color: var(--red); font-weight: 700; }
+.device-card.alert { border-color: rgba(255, 106, 106, 0.7); box-shadow: var(--shadow-soft), 0 0 0 1px rgba(255, 106, 106, 0.35), 0 0 32px rgba(255, 106, 106, 0.22); }
+.meter span.danger, #tvStorageMeter.danger { background: var(--red); }
+#tvStorageMeter.hot { background: var(--accent-2); }
+#tvStorageMeter { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.spark { display: block; overflow: visible; }
+.spark-line { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.spark-area { stroke: none; opacity: 0.18; }
+.spark-cpu .spark-line { stroke: var(--accent); }
+.spark-cpu .spark-area { fill: var(--accent); }
+.spark-net .spark-line { stroke: var(--blue); }
+.spark-net .spark-area { fill: var(--blue); }
+.spark-empty { stroke: var(--line); stroke-width: 2; stroke-dasharray: 4 5; }
+.device-line.wrap { white-space: normal; align-items: flex-start; }
+.device-line.wrap .device-text { line-height: 1.3; }

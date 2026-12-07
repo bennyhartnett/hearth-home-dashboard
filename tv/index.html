@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="5">
+    <meta name="custom-display-build" content="6">
     <title>Home · TV</title>
-    <link rel="stylesheet" href="tv.css?v=5">
+    <link rel="stylesheet" href="tv.css?v=6">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -29,6 +29,15 @@
               <span class="pill-dot offline" aria-hidden="true"></span><span>Offline</span>
             </div>
           </div>
+          <article id="tvCard" class="tv-card glass" aria-label="Fire TV" hidden>
+            <header><span id="tvDot" class="pill-dot"></span><h3>Fire TV</h3><span id="tvUptime" class="device-uptime"></span></header>
+            <p class="device-line"><span class="metric-label">Wi-Fi</span><span id="tvWifi" class="device-text">--</span></p>
+            <div class="tv-storage">
+              <p class="device-line"><span class="metric-label">Storage</span><span id="tvStorage" class="device-text">--</span></p>
+              <span class="meter"><span id="tvStorageMeter"></span></span>
+            </div>
+            <div class="device-line tv-links-line"><span class="metric-label">ADB</span><div id="tvLinks" class="tv-links"></div></div>
+          </article>
           <section id="devices" class="devices" aria-label="Computers" hidden></section>
         </section>
 
@@ -77,6 +86,6 @@
         </section>
       </main>
     </div>
-    <script src="tv.js?v=5"></script>
+    <script src="tv.js?v=6"></script>
   </body>
 </html>
