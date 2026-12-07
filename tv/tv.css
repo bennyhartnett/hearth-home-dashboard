@@ -564,7 +564,7 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .ops-stack .ai-card { max-width: none; }
 .publisher-card { grid-column: 1; grid-row: 4; margin-top: 15px; min-width: 0; }
 .publisher-card h3 { display: flex; align-items: center; gap: 8px; }
-.publication-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+
 .publisher-card p { line-height: 1.25; }
 #publisherHomepage { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .devices { grid-row: 5; margin-top: 16px; gap: 16px; }
@@ -595,3 +595,24 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .hour-card, .daily-item { padding: 8px 4px; gap: 5px; }
 .forecast .hour-glyph { width: 34px; height: 34px; }
 .forecast .hour-card strong, .forecast .daily-item strong { font-size: 25px; }
+/* Faithful to the publication's live Wordmark: local UnifrakturCook, paired spans,
+   .08em gap and -.055em tracking. Use its dark-theme blue for kiosk contrast. */
+@font-face {
+  font-family: "UnifrakturCook";
+  src: url("../brand/tysons-masthead.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+.publisher-card .publisher-masthead {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .08em;
+  font-family: "UnifrakturCook", "Old English Text MT", Georgia, serif;
+  font-weight: 700;
+  font-size: 28px;
+  line-height: .9;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+.publisher-masthead-accent { color: #6da8ff; }
