@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="84">
+    <meta name="custom-display-build" content="85">
     <title>Home</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306100c'/%3E%3Cpath d='M16 36 32 20l16 16v14H16z' fill='%2356d18f'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles.css?v=84">
-    <link rel="stylesheet" href="ops.css?v=84">
+    <link rel="stylesheet" href="ops.css?v=85">
   </head>
   <body>
     <main class="dashboard" aria-live="polite">
@@ -116,7 +116,7 @@
       </section>
 
       <section id="wallOps" class="wall-ops glass" aria-label="Home operations" hidden>
-        <header class="wall-ops-heading"><h2>Home operations</h2><details class="wall-quick-controls"><summary aria-label="Dashboard controls">Settings</summary><div class="control-buttons">
+        <header class="wall-ops-heading"><h2 id="wallAiTitle">AI Usage</h2><details class="wall-quick-controls"><summary aria-label="Dashboard controls">Settings</summary><div class="control-buttons">
               <button id="themeButton" class="floating-button" type="button" aria-label="Toggle theme">
                 <span class="section-icon" data-icon="moon" aria-hidden="true"></span>
               </button>
@@ -136,8 +136,11 @@
                 <span class="section-icon" data-icon="gear" aria-hidden="true"></span>
               </button>
             </div></details></header>
-        <div data-ops-ai></div>
-        <div data-ops-machines></div>
+        <div data-ops-ai aria-labelledby="wallAiTitle"></div>
+        <h2 class="wall-zone-heading" id="wallDevicesTitle">Devices</h2>
+        <div data-ops-machines aria-labelledby="wallDevicesTitle"></div>
+        <h2 class="wall-zone-heading" id="wallAutomationsTitle">Automations</h2>
+        <div class="wall-automation-deck" aria-labelledby="wallAutomationsTitle">
         <article class="ops-card ops-publisher" aria-label="Tysons Times status">
           <div class="ops-publisher-head">
             <h3 class="publisher-masthead"><span>Tysons</span> <span class="publisher-masthead-accent">Times</span></h3>
@@ -145,6 +148,7 @@
           </div>
           <div class="publisher-counts" data-publisher-counts aria-label="Published article counts"></div>
         </article>
+        </div>
       </section>
 
       <section class="cards-grid hearth-commute" hidden>
