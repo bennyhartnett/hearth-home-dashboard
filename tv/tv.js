@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "22";
+const BUILD_VERSION = "23";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -844,9 +844,49 @@ function renderAi(views) {
 }
 
 let publisherPeriod = "daily";
-function renderPublisherCounts() {
-  TysonsStatus.render($("publisherCounts"), { chronological: true, todayMarker: true,
-    period: publisherPeriod, totalTarget: $("publisherTotal") });
+let showingPublisherPeriod = "";
+let showingPublisherPane = 0;
+let publisherSwapPending = false;
+async function renderPublisherCounts() {
+  if (publisherSwapPending) return;
+  const period = publisherPeriod;
+  const viewport = $("publisherCounts");
+  const pane = (n) => $(n === 0 ? "publisherCountsA" : "publisherCountsB");
+  const options = { chronological: true, todayMarker: true, period, totalTarget: $("publisherTotal") };
+  const initial = !showingPublisherPeriod;
+  const switchPane = !initial && showingPublisherPeriod !== period;
+  const nextIndex = switchPane ? 1 - showingPublisherPane : showingPublisherPane;
+  const next = pane(nextIndex);
+  if (!switchPane && !initial) {
+    await TysonsStatus.render(next, options);
+    return;
+  }
+  publisherSwapPending = true;
+  try {
+    await TysonsStatus.render(next, options);
+    const old = pane(showingPublisherPane);
+    const direction = period === "weekly" ? 1 : -1;
+    viewport.style.setProperty("--publisher-shift", direction * 18 + "px");
+    next.classList.remove("is-front", "is-exiting");
+    next.classList.add("is-next");
+    next.setAttribute("aria-hidden", "true");
+    // Commit the entry pose before promoting the pane. Older Fire TV WebViews
+    // reliably honor this layout read even when their frame callback is throttled.
+    void next.offsetWidth;
+    if (switchPane) {
+      old.classList.remove("is-front");
+      old.classList.add("is-exiting");
+      old.setAttribute("aria-hidden", "true");
+    }
+    next.classList.remove("is-next");
+    next.classList.add("is-front");
+    next.setAttribute("aria-hidden", "false");
+    showingPublisherPane = nextIndex;
+    showingPublisherPeriod = period;
+    if (switchPane) setTimeout(() => old.classList.remove("is-exiting"), 650);
+  } finally {
+    publisherSwapPending = false;
+  }
 }
 function renderPublisher(views) {
   const card = $("publisherCard");
