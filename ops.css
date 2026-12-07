@@ -74,3 +74,6 @@
 .wall-ops .ops-publisher h3.publisher-masthead { font-size: clamp(22px, 2.8vw, 32px); }
 .wall-ops .ops-publisher .publisher-counts { font-size: clamp(13px, 1.8vw, 20px); }
 @media(max-width:620px) { .wall-ops .ops-machine-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Labels share the existing vertical stack; automation cards can be added as siblings. */
+.wall-ops .wall-zone-heading { margin: 1px 0 -4px; font-size: clamp(18px, 2.15vw, 25px); }
+.wall-automation-deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
