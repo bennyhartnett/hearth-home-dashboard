@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "6";
+const BUILD_VERSION = "8";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -73,7 +73,9 @@ const DEFAULT_SETTINGS = {
   photoUrl: "",
   // Optional computer status agents (homelab/status-agent.ps1), comma-separated loopback URLs that each
   // computer maps onto the TV with its own adb reverse. Each one is shown on its own; empty hides them.
-  statusUrls: ""
+  statusUrls: "",
+  // The Fire TV health card (Wi-Fi, storage, ADB links) is off by default; "true" turns it back on.
+  showTvCard: "false"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -253,8 +255,8 @@ function updateClock() {
   const min = String(now.getMinutes()).padStart(2, "0");
   const sec = String(now.getSeconds()).padStart(2, "0");
   const clock = $("clock");
-  clock.querySelector(".clock-main").textContent = `${hour}:${min}`;
-  clock.querySelector(".clock-tail").textContent = `${sec} ${now.getHours() >= 12 ? "PM" : "AM"}`;
+  clock.querySelector(".clock-main").textContent = `${hour}:${min}:${sec}`;
+  clock.querySelector(".clock-tail").textContent = now.getHours() >= 12 ? "PM" : "AM";
   setText("dateLine", formatDate(now));
   $("trashPill").hidden = now.getDay() !== 3; // Wednesday: trash day tomorrow (matches Hearth)
   $("networkPill").hidden = navigator.onLine;
@@ -492,6 +494,7 @@ function formatGb(value) {
 
 function formatRate(mbps) {
   if (!Number.isFinite(mbps)) return "--";
+    $("aiCard").hidden = true;
   return mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1);
 }
 
@@ -510,6 +513,7 @@ function formatDuration(minutes) {
 
 function formatWhen(iso) {
   if (!iso) return "";
+  renderAi(views);
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const today = new Date();
@@ -734,6 +738,10 @@ function renderTv(views) {
 /* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */
 function fit() {
   const vv = window.visualViewport;
+  if (String(settings.showTvCard) !== "true") {
+    card.hidden = true;
+    return;
+  }
   const w = vv ? vv.width : window.innerWidth;
   const h = vv ? vv.height : window.innerHeight;
   const scale = Math.min(w / 1920, h / 1080);
@@ -767,6 +775,58 @@ async function checkForUpdate() {
     window.location.replace(reload.toString());
   }
 }
+/* AI plan usage left: Codex and Claude Code limits from whichever computer reports them (the home
+   lab's ai-usage.ps1). A cached report is still shown when that computer is off, marked "as of". */
+const AI_STALE_MS = 20 * 60 * 1000;
+
+function formatReset(date) {
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return formatTime(date);
+  if (date - now < 6 * 86400000) return new Intl.DateTimeFormat([], { weekday: "short" }).format(date);
+  return new Intl.DateTimeFormat([], { month: "short", day: "numeric" }).format(date);
+}
+
+function aiWindow(label, window) {
+  const resetAt = window?.resets_at ? new Date(window.resets_at) : null;
+  const rolledOver = resetAt && resetAt.getTime() <= Date.now(); // the window reset since the last check
+  const used = Number(window?.used_percent);
+  const left = rolledOver ? 100 : window && Number.isFinite(used) ? Math.max(0, Math.round(100 - used)) : null;
+  const row = document.createElement("div");
+  row.className = "ai-window";
+  row.innerHTML = '<span class="metric-label"></span><span class="meter"><span></span></span><strong></strong><small></small>';
+  row.querySelector(".metric-label").textContent = label;
+  const bar = row.querySelector(".meter span");
+  bar.style.width = `${left ?? 0}%`;
+  bar.className = left === null ? "" : left <= 10 ? "danger" : left <= 25 ? "hot" : "";
+  row.querySelector("strong").textContent = left === null ? "--" : `${left}%`;
+  row.querySelector("small").textContent = resetAt && !rolledOver ? `resets ${formatReset(resetAt)}` : "";
+  return row;
+}
+
+function renderAi(views) {
+  const card = $("aiCard");
+  const usage = views
+    .map((v) => v.status?.ai_usage)
+    .filter((u) => u && u.checked_at)
+    .sort((a, b) => String(b.checked_at).localeCompare(String(a.checked_at)))[0];
+  card.hidden = !usage;
+  if (!usage) return;
+  const stale = !(Date.now() - new Date(usage.checked_at).getTime() < AI_STALE_MS);
+  setText("aiUpdated", stale ? `as of ${formatWhen(usage.checked_at)}` : "");
+  ["codex", "claude"].forEach((service) => {
+    const box = card.querySelector(`[data-service="${service}"] .ai-windows`);
+    const data = usage[service];
+    if (!data || data.error) {
+      const note = document.createElement("p");
+      note.className = "ai-note";
+      note.textContent = data ? String(data.error) : "Not set up on the home lab yet";
+      box.replaceChildren(note);
+      return;
+    }
+    box.replaceChildren(aiWindow("5 hr", data.five_hour), aiWindow("Week", data.weekly));
+  });
+}
+
 
 function scheduleRefresh() {
   clearInterval(refreshTimer);
