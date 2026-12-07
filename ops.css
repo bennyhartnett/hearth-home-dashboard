@@ -54,3 +54,23 @@
 .ops-head, .ops-ai-head { gap: 0; }
 .ops-head .ops-brand, .ops-ai-head .ops-brand { margin-right: 9px; }
 .ops-head::after { margin-left: 5px; }
+/* Keep the optional commute surface intact but out of the Hearth layout. */
+.hearth-commute { display: none !important; }
+.dashboard { grid-template-rows: auto auto auto auto auto auto; align-content: start; }
+.wall-ops { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 10px; padding: 14px; }
+.wall-ops-heading { display: flex; justify-content: space-between; align-items: center; }
+.wall-ops-heading h2 { font-size: clamp(18px, 2.15vw, 25px); }
+.wall-quick-controls { position: relative; }
+.wall-quick-controls summary { font-size: clamp(11px, 1.3vw, 16px); cursor: pointer; color: var(--text-2); }
+.wall-quick-controls .control-buttons { position: absolute; z-index: 8; top: calc(100% + 8px); right: 0; padding: 8px; width: max-content; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--glass-strong); }
+.wall-ops [data-ops-machines], .wall-ops [data-ops-ai] { gap: 10px; }
+.wall-ops .ops-card { padding: 10px 13px; }
+.wall-ops .ops-card h3, .wall-ops .ops-title { font-size: clamp(15px, 2vw, 22px); }
+.wall-ops .ops-label, .wall-ops .ops-reset, .wall-ops .ops-online, .wall-ops .ops-offline { font-size: clamp(10px, 1.3vw, 15px); }
+.wall-ops .ops-row strong, .wall-ops .ops-quota strong { font-size: clamp(14px, 2vw, 23px); }
+.wall-ops .ops-ai-card .ops-brand { width: 22px; height: 22px; flex-basis: 22px; }
+.wall-ops .ops-head .ops-brand { width: 31px; height: 18px; flex-basis: 31px; }
+.wall-ops .ops-machine-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wall-ops .ops-publisher h3.publisher-masthead { font-size: clamp(22px, 2.8vw, 32px); }
+.wall-ops .ops-publisher .publisher-counts { font-size: clamp(13px, 1.8vw, 20px); }
+@media(max-width:620px) { .wall-ops .ops-machine-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
