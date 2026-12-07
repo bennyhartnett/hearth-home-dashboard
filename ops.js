@@ -49,28 +49,40 @@
   }
   function machine(port, data) {
     const card = node("article", "ops-card");
-    const head = node("header", "ops-head");
+    const details = node("details", "ops-details");
+    details.dataset.port = port;
+    const head = node("summary", "ops-head");
     const live = data && data.online !== false && age(data.generated_at) >= -60000 && age(data.generated_at) < 180000;
-    head.append(node("h3", "", labels[port]), node("span", live ? "ops-online" : "ops-offline", live ? "Online" : "Not reporting"));
-    card.append(head);
+    head.append(node("strong", "ops-title", labels[port]), node("span", live ? "ops-online" : "ops-offline", live ? "Online" : "Not reporting"));
+    details.append(head);
+    card.append(details);
+    const body = node("div", "ops-more glass");
     if (!live) {
-      card.append(node("p", "ops-note", "Waiting for the local status connection."));
+      body.append(node("p", "ops-note", "Waiting for the local status connection."));
+      details.append(body);
       return card;
     }
-    const stats = node("div", "ops-stats");
+    const stats = node("div", "ops-stats ops-machine-stats");
     pair(stats, "CPU", pct(data.cpu_percent));
-    pair(stats, "GPU", pct(data.gpu_percent));
-    pair(stats, "RAM used", pct(data.memory?.percent));
+    pair(stats, "RAM", pct(data.memory?.percent));
     pair(stats, "Disk free", gb(data.disk?.free_gb));
-    pair(stats, "Uptime", elapsed(data.uptime_seconds));
     pair(stats, "Internet", data.network?.internet ? (n(data.network.latency_ms) ? data.network.latency_ms + " ms" : "Connected") : "Offline");
-    if (data.power?.has_battery) pair(stats, data.power.plugged_in ? "Plugged in" : "On battery", pct(data.power.battery_percent));
-    if (data.updates?.restart_pending === true) pair(stats, "Windows", "Restart pending");
     card.append(stats);
+    const more = node("div", "ops-stats");
+    pair(more, "GPU", pct(data.gpu_percent));
+    pair(more, "Uptime", elapsed(data.uptime_seconds));
+    pair(more, "RAM used", gb(data.memory?.used_gb) + " / " + gb(data.memory?.total_gb));
+    if (data.power?.has_battery) pair(more, data.power.plugged_in ? "Plugged in" : "On battery", pct(data.power.battery_percent));
+    const restartCount = data.restarts && n(data.restarts.boots_today) ? Math.max(0, data.restarts.boots_today - 1) : null;
+    if (restartCount !== null) pair(more, "Restarts today", String(restartCount));
+    if (data.updates?.restart_pending === true) pair(more, "Windows", "Restart pending");
+    else if (data.updates) pair(more, "Windows", "No restart pending");
+    body.append(more);
+    details.append(body);
     return card;
   }
   function aiCard(title, data, fallback) {
-    const card = node("article", "ops-card");
+    const card = node("article", "ops-card ops-ai-card");
     card.append(node("h3", "", title));
     const stats = node("div", "ops-stats");
     if (!data || data.error) card.append(node("p", "ops-note", fallback));
@@ -79,9 +91,10 @@
         const reset = timestamp(limit?.resets_at);
         const beforeReset = Date.parse(limit?.resets_at) > Date.now();
         const left = beforeReset && n(limit?.used_percent) ? Math.max(0, Math.min(100, 100 - limit.used_percent)) : null;
-        const value = left === null ? "Awaiting reading" : pct(left) + " left";
-        pair(stats, label, value);
-        if (reset && beforeReset) pair(stats, "Resets", reset);
+        const row = node("div", "ops-quota");
+        row.append(node("span", "ops-label", label), node("strong", "", left === null ? "Awaiting reading" : pct(left) + " left"));
+        if (reset && beforeReset) row.append(node("small", "ops-reset", "Resets " + reset));
+        stats.append(row);
       }
       card.append(stats);
     }
@@ -107,7 +120,9 @@
     inFlight = true;
     try {
       const data = await Promise.all(configured.map(read));
+      const expanded = Array.from(machineRegion.querySelectorAll("details[open]"), (d) => d.dataset.port);
       replace(machineRegion, configured.map((p, i) => machine(p, data[i])));
+      machineRegion.querySelectorAll("details").forEach((d) => { d.open = expanded.includes(d.dataset.port); });
       const usage = data.map((x) => x?.ai_usage).filter((x) => x && age(x.checked_at) >= -60000 && age(x.checked_at) < 5400000).sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at))[0];
       replace(aiRegion, [aiCard("Codex", usage?.codex, "Waiting for a current usage reading."), aiCard("Claude Code", usage?.claude, "Waiting for a current usage reading.")]);
     } finally { inFlight = false; }
