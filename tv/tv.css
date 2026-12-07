@@ -157,6 +157,12 @@ body {
 .sky-scene.rainy, .sky-scene.storm { background: linear-gradient(180deg, #4d627a, #94a8b9); }
 .sky-scene.snowy { background: linear-gradient(180deg, #8fa9bc, #e9f1f7); }
 .sky-scene.foggy { background: linear-gradient(180deg, #9aa5ad, #c8cfd4); }
+/* After dark, overcast skies stay dark (Hearth's rain/snow/fog skies are daytime greys) and hide the stars. */
+.sky-scene.night.rainy, .sky-scene.night.storm { background: linear-gradient(180deg, #111c2b, #2a3a4e); }
+.sky-scene.night.snowy { background: linear-gradient(180deg, #1a2638, #3e4f63); }
+.sky-scene.night.foggy { background: linear-gradient(180deg, #1d252e, #3a444e); }
+.night.rainy .stars, .night.storm .stars, .night.snowy .stars, .night.foggy .stars { display: none; }
+.night.rainy .moon, .night.storm .moon, .night.snowy .moon, .night.foggy .moon { opacity: 0.55; }
 
 .weather-overlay {
   position: absolute;
@@ -226,10 +232,19 @@ body {
 .cloud-b::after { width: 50px; height: 50px; right: 10px; top: -26px; }
 .clear .cloud-b, .clear .rain, .clear .snow, .clear .bolt { display: none; }
 .rain, .snow { display: none; inset: 100px 16px 0; opacity: 0.85; }
+/* Slanted drop streaks in two layers (near and far). Each layer moves exactly one tile along the
+   slant per cycle, so the loop is seamless. Hearth's 16x18 stripe tile reads as moving bars at TV size. */
 .rain {
-  background-image: linear-gradient(170deg, rgba(60, 130, 200, 0.9) 0 8px, transparent 8px 18px);
-  background-size: 16px 18px;
-  animation: rainFall 0.6s linear infinite;
+  inset: 0;
+  opacity: 0.7;
+  background-image: var(--rain-drops), var(--rain-drops);
+  background-size: 48px 192px, 30px 120px;
+  animation: rainFall 0.75s linear infinite;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 100%);
+}
+.sky-scene {
+  --rain-drops: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='192' viewBox='0 0 48 192' stroke='rgba(205,228,250,0.85)' stroke-width='1.6' stroke-linecap='round'><path d='M8 6l-4.5 18M30 28l-4.5 18M42 52l-4.5 18M18 74l-4.5 18M38 100l-4.5 18M12 122l-4.5 18M28 146l-4.5 18M44 166l-4.5 18'/></svg>");
 }
 .rainy .rain, .storm .rain { display: block; }
 .snow {
@@ -251,7 +266,7 @@ body {
 
 @keyframes sunPulse { 50% { transform: scale(1.05); } }
 @keyframes cloudFloat { from { transform: translateX(-6px); } to { transform: translateX(8px); } }
-@keyframes rainFall { from { background-position: 0 0; } to { background-position: -16px 18px; } }
+@keyframes rainFall { from { background-position: 0 0, 0 0; } to { background-position: -48px 192px, -30px 120px; } }
 @keyframes snowFall { from { background-position: 0 0, 0 0; } to { background-position: 20px 60px, -20px 50px; } }
 @keyframes flash { 50% { opacity: 0.18; } }
 @keyframes twinkle { to { opacity: 0.5; } }
