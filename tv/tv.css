@@ -638,3 +638,46 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .weather-card .sun-times { padding-top: 8px; padding-bottom: 8px; }
 .weather-card .weather-metrics > div { padding-top: 5px; padding-bottom: 5px; gap: 2px; }
 .weather-card .weather-metrics strong { font-size: 24px; }
+/* Project cards and a bottom operations dock have independent, bounded slots.
+   Add future project cards as siblings; only real projects take a slot. */
+.time-block { align-self: stretch; min-height: 0; grid-template-rows: auto auto auto 1fr auto; row-gap: 0; }
+#clock { font-size: 150px; }
+.date-line { margin-top: 7px; font-size: 37px; }
+.status-pills { grid-column: 2; grid-row: 2; margin: 0; align-self: end; justify-content: flex-end; }
+.projects-deck { grid-column: 1 / -1; grid-row: 4; align-self: start; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; margin-top: 24px; }
+.project-card.publisher-card { grid-column: auto; grid-row: auto; margin: 0; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.45fr); grid-template-rows: auto; gap: 24px; min-width: 0; align-items: stretch; padding: 20px 23px; }
+.project-card.publisher-card[hidden] { display: none; }
+.project-summary { display: grid; align-content: center; gap: 5px; min-width: 0; }
+.project-summary .project-eyebrow { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.project-card .publisher-masthead { font-size: 41px; margin: 2px 0 7px; }
+.project-card #publisherRun { font-size: 15px; }
+.project-card #publisherHomepage, .project-card #publisherTokens { font-size: 15px; }
+.project-card .publisher-counts { grid-column: auto; grid-row: auto; gap: 6px 8px; font-size: 16px; }
+.project-card .publisher-count-caption { font-size: 14px; font-weight: 650; }
+.project-card .publisher-count-day { display: grid; grid-template-rows: 12px 26px 27px auto; align-items: center; gap: 2px; padding: 6px 5px; border: 1px solid var(--line); border-radius: 10px; }
+.project-card .publisher-count-day strong { grid-row: 2; font-size: 23px; font-weight: 660; }
+.project-card .publisher-count-day time { grid-row: 4; font-size: 14px; }
+.publisher-today-marker { grid-row: 1; font-size: 10px; font-weight: 750; color: #a9cbff; text-transform: uppercase; letter-spacing: .09em; }
+.publisher-bar-track { grid-row: 3; justify-self: center; width: 64%; max-width: 32px; height: 100%; border-radius: 4px; background: rgba(255,255,255,.08); display: flex; align-items: flex-end; overflow: hidden; }
+.publisher-bar-fill { width: 100%; background: #8dabc3; border-radius: 3px; }
+.is-today .publisher-bar-fill { background: #6da8ff; }
+.ops-dock { min-width: 0; grid-column: 1 / -1; grid-row: 5; display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 12px; align-items: stretch; text-shadow: none; }
+.ops-dock .devices { grid-column: 1; grid-row: 1; margin: 0; gap: 12px; }
+.ops-dock .ai-card { grid-column: 2; grid-row: 1; margin: 0; max-width: none; align-self: stretch; align-content: center; padding: 13px 15px; gap: 7px; }
+.ops-dock .ai-card h3 { font-size: 21px; }
+.ops-dock .ai-card .device-uptime { font-size: 14px; }
+.ops-dock .ai-brand { font-size: 18px; }
+.ops-dock .ai-logo { width: 21px; height: 21px; margin-right: 6px; }
+.ops-dock .ai-windows { padding-left: 0; }
+.ops-dock .ai-window { grid-template-columns: 41px minmax(12px, 1fr) 46px 121px; gap: 5px; }
+.ops-dock .ai-window strong { font-size: 18px; }
+.ops-dock .ai-window small { font-size: 13px; }
+.ops-dock .device-card { padding: 12px; }
+.ops-dock .device-card h3 { font-size: 23px; white-space: nowrap; }
+.ops-dock .device-uptime { font-size: 15px; }
+.ops-dock .device-stat { padding: 7px 8px; }
+.ops-dock .device-stat strong { font-size: 23px; }
+.ops-dock .device-stat .metric-label { font-size: 13px; }
+.ops-dock .device-op { padding: 6px; }
+.ops-dock .device-op .metric-label { font-size: 10px; }
+.ops-dock .device-op strong { font-size: 14px; }
