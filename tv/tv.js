@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "8";
+const BUILD_VERSION = "9";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -458,6 +458,7 @@ async function updateDevices() {
   container.hidden = !urls.length;
   if (!urls.length) {
     $("tvCard").hidden = true;
+    $("aiCard").hidden = true;
     return;
   }
   const cache = liveCache.devices?.status || {};
@@ -476,6 +477,7 @@ async function updateDevices() {
   saveLiveCacheEntry("devices", { status: next });
   container.replaceChildren(...views.map((view, i) => renderDevice(view, i)));
   renderTv(views);
+  renderAi(views);
 }
 
 /* Formatting helpers */
@@ -494,7 +496,6 @@ function formatGb(value) {
 
 function formatRate(mbps) {
   if (!Number.isFinite(mbps)) return "--";
-    $("aiCard").hidden = true;
   return mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1);
 }
 
@@ -513,7 +514,6 @@ function formatDuration(minutes) {
 
 function formatWhen(iso) {
   if (!iso) return "";
-  renderAi(views);
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const today = new Date();
@@ -702,6 +702,10 @@ function wifiQuality(rssi) {
 
 function renderTv(views) {
   const card = $("tvCard");
+  if (String(settings.showTvCard) !== "true") {
+    card.hidden = true;
+    return;
+  }
   const reports = views.filter((v) => v.live && v.status?.tv);
   const info = reports
     .map((v) => v.status.tv)
@@ -735,46 +739,6 @@ function renderTv(views) {
   $("tvDot").className = `pill-dot${!info ? " down" : allOk && (info.wifi_rssi ?? -100) >= -75 ? "" : " warn"}`;
 }
 
-/* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */
-function fit() {
-  const vv = window.visualViewport;
-  if (String(settings.showTvCard) !== "true") {
-    card.hidden = true;
-    return;
-  }
-  const w = vv ? vv.width : window.innerWidth;
-  const h = vv ? vv.height : window.innerHeight;
-  const scale = Math.min(w / 1920, h / 1080);
-  const canvas = $("canvas");
-  canvas.style.transform = `scale(${scale})`;
-  canvas.style.left = `${(vv ? vv.offsetLeft : 0) + (w - 1920 * scale) / 2}px`;
-  canvas.style.top = `${(vv ? vv.offsetTop : 0) + (h - 1080 * scale) / 2}px`;
-}
-
-function drift() {
-  const x = Math.round(Math.random() * 24 - 12);
-  const y = Math.round(Math.random() * 16 - 8);
-  $("stage").style.transform = `translate(${x}px, ${y}px)`;
-}
-
-/* Deploy updates (Hearth's build-marker reload) ---------------------- */
-function buildFromDocument(root) {
-  return root.querySelector('meta[name="custom-display-build"]')?.getAttribute("content") || "";
-}
-
-async function checkForUpdate() {
-  if (!navigator.onLine) return;
-  const url = new URL(window.location.href);
-  url.searchParams.set("customDisplayUpdateCheck", String(Date.now()));
-  const response = await fetch(url.toString(), { cache: "no-store" });
-  if (!response.ok) return;
-  const next = buildFromDocument(new DOMParser().parseFromString(await response.text(), "text/html"));
-  if (next && next !== buildFromDocument(document)) {
-    const reload = new URL(window.location.href);
-    reload.searchParams.set("customDisplayReload", String(Date.now()));
-    window.location.replace(reload.toString());
-  }
-}
 /* AI plan usage left: Codex and Claude Code limits from whichever computer reports them (the home
    lab's ai-usage.ps1). A cached report is still shown when that computer is off, marked "as of". */
 const AI_STALE_MS = 20 * 60 * 1000;
@@ -827,6 +791,42 @@ function renderAi(views) {
   });
 }
 
+/* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */
+function fit() {
+  const vv = window.visualViewport;
+  const w = vv ? vv.width : window.innerWidth;
+  const h = vv ? vv.height : window.innerHeight;
+  const scale = Math.min(w / 1920, h / 1080);
+  const canvas = $("canvas");
+  canvas.style.transform = `scale(${scale})`;
+  canvas.style.left = `${(vv ? vv.offsetLeft : 0) + (w - 1920 * scale) / 2}px`;
+  canvas.style.top = `${(vv ? vv.offsetTop : 0) + (h - 1080 * scale) / 2}px`;
+}
+
+function drift() {
+  const x = Math.round(Math.random() * 24 - 12);
+  const y = Math.round(Math.random() * 16 - 8);
+  $("stage").style.transform = `translate(${x}px, ${y}px)`;
+}
+
+/* Deploy updates (Hearth's build-marker reload) ---------------------- */
+function buildFromDocument(root) {
+  return root.querySelector('meta[name="custom-display-build"]')?.getAttribute("content") || "";
+}
+
+async function checkForUpdate() {
+  if (!navigator.onLine) return;
+  const url = new URL(window.location.href);
+  url.searchParams.set("customDisplayUpdateCheck", String(Date.now()));
+  const response = await fetch(url.toString(), { cache: "no-store" });
+  if (!response.ok) return;
+  const next = buildFromDocument(new DOMParser().parseFromString(await response.text(), "text/html"));
+  if (next && next !== buildFromDocument(document)) {
+    const reload = new URL(window.location.href);
+    reload.searchParams.set("customDisplayReload", String(Date.now()));
+    window.location.replace(reload.toString());
+  }
+}
 
 function scheduleRefresh() {
   clearInterval(refreshTimer);
