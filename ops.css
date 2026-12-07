@@ -77,3 +77,9 @@
 /* Labels share the existing vertical stack; automation cards can be added as siblings. */
 .wall-ops .wall-zone-heading { margin: 1px 0 -4px; font-size: clamp(18px, 2.15vw, 25px); }
 .wall-automation-deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+/* Keep the rotating archive summary the same height in every mode. */
+.ops-publisher .publisher-counts[data-period="weekly"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ops-publisher .publisher-count-day { display: grid; grid-template-rows: 12px 22px 17px; padding: 4px 2px; }
+.ops-publisher .publisher-count-day strong { grid-row: 2; }
+.ops-publisher .publisher-count-day time { grid-row: 3; font-size: clamp(9px, 1.2vw, 14px); }
+.ops-publisher .publisher-today-marker { grid-row: 1; font-size: clamp(8px, 1vw, 11px); font-weight: 700; color: var(--text-2); }

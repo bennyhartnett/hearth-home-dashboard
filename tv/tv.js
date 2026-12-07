@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "24";
+const BUILD_VERSION = "25";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -939,7 +939,7 @@ async function renderPublisherCounts() {
   try {
     await TysonsStatus.render(next, options);
     const old = pane(showingPublisherPane);
-    const direction = period === "weekly" ? 1 : -1;
+    const direction = period === "daily" ? -1 : 1;
     viewport.style.setProperty("--publisher-shift", direction * 18 + "px");
     next.classList.remove("is-front", "is-exiting");
     next.classList.add("is-next");
@@ -966,6 +966,7 @@ function renderPublisher(views) {
   const card = $("publisherCard");
   const report = TysonsStatus.latest(views.filter((v) => v.live).map((v) => v.status));
   card.hidden = false;
+  TysonsStatus.ingest(report);
   renderPublisherCounts();
   const time = (value) => {
     const date = new Date(value);
@@ -1485,7 +1486,7 @@ setInterval(updateClock, 1000);
 setInterval(updateDevices, DEVICE_REFRESH_MS);
 setInterval(drift, DRIFT_INTERVAL_MS);
 setInterval(() => {
-  publisherPeriod = publisherPeriod === "daily" ? "weekly" : "daily";
+  publisherPeriod = TysonsStatus.nextPeriod(publisherPeriod);
   renderPublisherCounts();
 }, 9000);
 setTimeout(() => checkForUpdate().catch(() => {}), 15 * 1000);
