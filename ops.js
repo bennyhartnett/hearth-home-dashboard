@@ -5,7 +5,7 @@
   const key = "hearth-wall-ops-v1";
   const labels = { 8791: "Dell Rugged", 8792: "HomeLab" };
   function ports(value) {
-    return [...new Set(String(value || "").split(",").map((s) => s.trim()).filter((s) => Object.hasOwn(labels, s)))];
+    return [...new Set(String(value || "").split(",").map((s) => s.trim()).filter((s) => Object.prototype.hasOwnProperty.call(labels, s)))];
   }
   let configured = [];
   const params = new URLSearchParams(location.hash.slice(1));
@@ -97,15 +97,19 @@
     } catch (_) { return null; }
     finally { clearTimeout(timer); }
   }
+  function replace(target, children) {
+    while (target.firstChild) target.removeChild(target.firstChild);
+    for (const child of children) target.appendChild(child);
+  }
   let inFlight = false;
   async function refresh() {
     if (inFlight) return;
     inFlight = true;
     try {
       const data = await Promise.all(configured.map(read));
-      machineRegion.replaceChildren(...configured.map((p, i) => machine(p, data[i])));
+      replace(machineRegion, configured.map((p, i) => machine(p, data[i])));
       const usage = data.map((x) => x?.ai_usage).filter((x) => x && age(x.checked_at) >= -60000 && age(x.checked_at) < 5400000).sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at))[0];
-      aiRegion.replaceChildren(aiCard("Codex", usage?.codex, "Waiting for a current usage reading."), aiCard("Claude Code", usage?.claude, "Waiting for a current usage reading."));
+      replace(aiRegion, [aiCard("Codex", usage?.codex, "Waiting for a current usage reading."), aiCard("Claude Code", usage?.claude, "Waiting for a current usage reading.")]);
     } finally { inFlight = false; }
   }
   refresh();
