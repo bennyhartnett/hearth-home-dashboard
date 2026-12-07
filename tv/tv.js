@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "9";
+const BUILD_VERSION = "10";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -45,20 +45,40 @@ const WEATHER_CODES = {
 
 const SCENE_PHOTOS = Object.freeze({
   fog: "../scenes/fog_daniel.png",
+  fogNight: "../scenes/fog_night_daniel.png",
   snow: "../scenes/snow_daniel.png",
+  snowDawn: "../scenes/snow_dawn_daniel.png",
+  snowNight: "../scenes/snow_night_daniel.png",
   rain: "../scenes/rainy_daniel.png",
+  rainDusk: "../scenes/rain_dusk_daniel.png",
+  rainNight: "../scenes/rain_night_daniel.png",
+  stormDay: "../scenes/storm_day_daniel.png",
+  stormNight: "../scenes/storm_night_daniel.png",
   cloudy: "../scenes/cloudy_daniel.png",
+  cloudyDawn: "../scenes/cloudy_dawn_daniel.png",
+  cloudyDusk: "../scenes/cloudy_dusk_daniel.png",
+  cloudyNight: "../scenes/cloudy_night_daniel.png",
   night: "../scenes/night_daniel.png",
   morning: "../scenes/dawn_daniel.png",
   sunset: "../scenes/dusk_daniel.png",
   noon: "../scenes/day_daniel.png",
+  spring: "../scenes/spring_daniel.png",
+  summer: "../scenes/summer_haze_daniel.png",
+  fall: "../scenes/fall_daniel.png",
+  winter: "../scenes/winter_bare_daniel.png",
   nightVision: "../scenes/nv_daniel.png",
   thermal: "../scenes/thermal_daniel.png",
   electro: "../scenes/electro_daniel.png",
   threeD: "../scenes/3d_daniel.png",
   radar: "../scenes/radar_daniel.png"
 });
-const WEATHER_SCENE_BY_VISUAL = Object.freeze({ foggy: "fog", rainy: "rain", storm: "rain", snowy: "snow" });
+const WEATHER_SCENE_BY_VISUAL_AND_TIME = Object.freeze({
+  foggy: Object.freeze({ night: "fogNight", default: "fog" }),
+  rainy: Object.freeze({ sunset: "rainDusk", night: "rainNight", default: "rain" }),
+  storm: Object.freeze({ night: "stormNight", default: "stormDay" }),
+  snowy: Object.freeze({ morning: "snowDawn", night: "snowNight", default: "snow" }),
+  cloudy: Object.freeze({ morning: "cloudyDawn", noon: "cloudy", sunset: "cloudyDusk", night: "cloudyNight" })
+});
 const OVERNIGHT_SCENE_BY_HOUR = Object.freeze({ 0: "nightVision", 1: "thermal", 2: "electro", 3: "threeD", 4: "radar" });
 const MORNING_BEFORE_SUNRISE_MINUTES = 45;
 const MORNING_AFTER_SUNRISE_MINUTES = 180;
@@ -86,6 +106,8 @@ let liveCache = loadLiveCache();
 let lastDailyData = null;
 let lastWeatherVisual = "clear";
 let currentSceneUrl = "";
+let lastWeatherData = null;
+let lastViews = [];
 let refreshTimer = null;
 
 /* Settings and cache (same contract as Hearth) ---------------------- */
@@ -214,10 +236,26 @@ function solarTimeBucket(daily, now = new Date()) {
   return "night";
 }
 
+function seasonalNoonSceneKey(now = new Date()) {
+  const month = now.getMonth();
+  if (month >= 2 && month <= 4) return "spring";
+  if (month >= 5 && month <= 7) return "summer";
+  if (month >= 8 && month <= 10) return "fall";
+  return "winter";
+}
+
+function weatherSceneKey(visual, timeBucket) {
+  const scenes = WEATHER_SCENE_BY_VISUAL_AND_TIME[visual];
+  return scenes?.[timeBucket] || scenes?.default || null;
+}
+
 function selectScenePhoto(visual, daily, now = new Date()) {
   const timeBucket = solarTimeBucket(daily, now);
-  let photoKey = OVERNIGHT_SCENE_BY_HOUR[now.getHours()] || WEATHER_SCENE_BY_VISUAL[visual];
-  if (!photoKey) photoKey = visual === "cloudy" && timeBucket === "noon" ? "cloudy" : timeBucket;
+  let photoKey = weatherSceneKey(visual, timeBucket);
+  if (!photoKey) {
+    photoKey = OVERNIGHT_SCENE_BY_HOUR[now.getHours()]
+      || (timeBucket === "noon" ? seasonalNoonSceneKey(now) : timeBucket);
+  }
   return { timeBucket, photoUrl: settings.photoUrl || SCENE_PHOTOS[photoKey] || SCENE_PHOTOS.noon };
 }
 
@@ -244,7 +282,7 @@ function showScene(url) {
 
 function updateScene(now = new Date()) {
   const scene = selectScenePhoto(lastWeatherVisual, lastDailyData, now);
-  showScene(scene.photoUrl);
+  if (!manualScene) showScene(scene.photoUrl);
   $("skyScene").className = `sky-scene ${scene.timeBucket} ${lastWeatherVisual}`;
 }
 
@@ -334,6 +372,7 @@ function renderWeather(data, airAqi, savedAt) {
   const current = data.current || {};
   const daily = data.daily || {};
   const [summary, visual] = weatherInfo(current.weather_code);
+  lastWeatherData = data;
   lastDailyData = daily;
   lastWeatherVisual = visual;
 
@@ -362,6 +401,7 @@ function renderWeather(data, airAqi, savedAt) {
   updateScene(now);
   renderHourly(data.hourly || {});
   renderDaily(daily);
+  navRefresh();
 }
 
 /* Rain in inches (Open-Meteo precipitation_unit=inch). Zero shows as "0 in" in the tiles and nothing on cards. */
@@ -395,6 +435,8 @@ function renderHourly(hourly) {
     const [, visual] = weatherInfo(hourly.weather_code?.[i]);
     const card = document.createElement("article");
     card.className = "hour-card";
+    card.dataset.nav = `hour-${offset}`;
+    card.dataset.hour = String(i);
     card.innerHTML = `<p></p><span class="hour-glyph ${weatherGlyphVisual(visual, time)}" aria-hidden="true"></span><strong></strong>`;
     card.querySelector("p").textContent = new Intl.DateTimeFormat([], { hour: "numeric" }).format(new Date(time));
     card.querySelector("strong").textContent = `${round(hourly.temperature_2m?.[i])}°`;
@@ -407,20 +449,27 @@ function renderDaily(daily) {
   const container = $("dailyList");
   container.innerHTML = "";
   (daily.time || []).slice(0, 5).forEach((time, i) => {
-    const [, visual] = weatherInfo(daily.weather_code?.[i]);
-    const item = document.createElement("article");
-    item.className = "daily-item";
-    item.innerHTML = `<p></p><span class="hour-glyph ${visual}" aria-hidden="true"></span><strong></strong>`;
-    item.querySelector("p").textContent = i === 0 ? "Today" : new Intl.DateTimeFormat([], { weekday: "short" }).format(new Date(`${time}T12:00:00`));
-    const strong = item.querySelector("strong");
-    strong.textContent = `${round(daily.temperature_2m_max?.[i])}° `;
-    const lo = document.createElement("span");
-    lo.className = "lo";
-    lo.textContent = `${round(daily.temperature_2m_min?.[i])}°`;
-    strong.append(lo);
-    item.append(precipTag(daily.precipitation_sum?.[i]));
+    const item = dayTile(daily, i);
+    item.dataset.nav = `day-${i}`;
     container.append(item);
   });
+}
+
+function dayTile(daily, i) {
+  const time = daily.time[i];
+  const [, visual] = weatherInfo(daily.weather_code?.[i]);
+  const item = document.createElement("article");
+  item.className = "daily-item";
+  item.innerHTML = `<p></p><span class="hour-glyph ${visual}" aria-hidden="true"></span><strong></strong>`;
+  item.querySelector("p").textContent = i === 0 ? "Today" : new Intl.DateTimeFormat([], { weekday: "short" }).format(new Date(`${time}T12:00:00`));
+  const strong = item.querySelector("strong");
+  strong.textContent = `${round(daily.temperature_2m_max?.[i])}° `;
+  const lo = document.createElement("span");
+  lo.className = "lo";
+  lo.textContent = `${round(daily.temperature_2m_min?.[i])}°`;
+  strong.append(lo);
+  item.append(precipTag(daily.precipitation_sum?.[i]));
+  return item;
 }
 
 /* Computer status cards ------------------------------------------------
@@ -459,6 +508,8 @@ async function updateDevices() {
   if (!urls.length) {
     $("tvCard").hidden = true;
     $("aiCard").hidden = true;
+    lastViews = [];
+    navRefresh();
     return;
   }
   const cache = liveCache.devices?.status || {};
@@ -475,9 +526,11 @@ async function updateDevices() {
     return { status: cache[url]?.status || null, live: false, seenAt: cache[url]?.seenAt || null, label };
   });
   saveLiveCacheEntry("devices", { status: next });
+  lastViews = views;
   container.replaceChildren(...views.map((view, i) => renderDevice(view, i)));
   renderTv(views);
   renderAi(views);
+  navRefresh();
 }
 
 /* Formatting helpers */
@@ -603,6 +656,7 @@ function deviceLine(label, text, extra = null, tone = "") {
 function renderDevice({ status, live, seenAt, label }, index) {
   const card = document.createElement("article");
   card.className = "device-card glass";
+  card.dataset.nav = `device-${index}`;
   const header = document.createElement("header");
   header.innerHTML = `<span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>`;
   header.querySelector("h3").textContent = label || status?.name || status?.hostname || `Computer ${index + 1}`;
@@ -767,12 +821,16 @@ function aiWindow(label, window) {
   return row;
 }
 
-function renderAi(views) {
-  const card = $("aiCard");
-  const usage = views
+function latestAiUsage(views) {
+  return views
     .map((v) => v.status?.ai_usage)
     .filter((u) => u && u.checked_at)
     .sort((a, b) => String(b.checked_at).localeCompare(String(a.checked_at)))[0];
+}
+
+function renderAi(views) {
+  const card = $("aiCard");
+  const usage = latestAiUsage(views);
   card.hidden = !usage;
   if (!usage) return;
   const stale = !(Date.now() - new Date(usage.checked_at).getTime() < AI_STALE_MS);
@@ -832,6 +890,431 @@ function scheduleRefresh() {
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => updateWeather().catch(() => restoreCachedWeather()), effectiveRefreshMinutes() * 60 * 1000);
 }
+
+/* Remote and clicks ----------------------------------------------------
+   The Fire TV remote's D-pad arrives as arrow keys and its centre button as Enter. The first press
+   shows a highlight; arrows then move it between cards, OK opens that card's detail panel (on the
+   clock, it steps through the scene photos) and Back closes the panel. Clicks and taps do the same.
+   The highlight hides itself when the remote is idle, so the page still looks like a screensaver. */
+const NAV_IDLE_MS = 20 * 1000;
+const DETAIL_IDLE_MS = 2 * 60 * 1000;
+const MANUAL_SCENE_MS = 5 * 60 * 1000;
+const SCENE_KEYS = Object.keys(SCENE_PHOTOS);
+const SCENE_LABEL_OVERRIDES = { noon: "Day", morning: "Dawn", sunset: "Dusk", summer: "Summer haze", threeD: "3D" };
+const NAV_DIRECTIONS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+
+let navKey = "weather";
+let navIdleTimer = null;
+let navHintShown = false;
+let detailState = null; // { kind: "hours" | "day" | "device" | "ai", index }
+let detailIdleTimer = null;
+let manualScene = null;
+let manualSceneTimer = null;
+let toastTimer = null;
+
+function navTargets() {
+  return [...document.querySelectorAll("#stage [data-nav]")].filter((el) => !el.closest("[hidden]") && el.getClientRects().length);
+}
+
+function navElement(key = navKey) {
+  return document.querySelector(`#stage [data-nav="${key}"]`);
+}
+
+/* Re-apply the highlight after a card list is rebuilt, and keep an open panel current. */
+function navRefresh() {
+  document.querySelectorAll(".nav-focus").forEach((el) => el.classList.remove("nav-focus"));
+  let el = navElement();
+  if (!el || !navTargets().includes(el)) {
+    el = navTargets().find((target) => target.dataset.nav === "weather") || navTargets()[0] || null;
+    if (el) navKey = el.dataset.nav;
+  }
+  el?.classList.add("nav-focus");
+  if (detailState) renderDetail();
+}
+
+function navWake() {
+  const wasActive = document.body.classList.contains("nav-active");
+  document.body.classList.add("nav-active");
+  clearTimeout(navIdleTimer);
+  navIdleTimer = setTimeout(() => document.body.classList.remove("nav-active"), NAV_IDLE_MS);
+  if (detailState) armDetailIdle();
+  return wasActive;
+}
+
+/* Nearest card in the pressed direction: edge gap first, then how well it lines up. */
+function navMove(direction) {
+  const current = navElement();
+  if (!current) return navRefresh();
+  const a = current.getBoundingClientRect();
+  const horizontal = direction === "left" || direction === "right";
+  const sign = direction === "right" || direction === "down" ? 1 : -1;
+  let best = null;
+  let bestScore = Infinity;
+  for (const el of navTargets()) {
+    if (el === current) continue;
+    const b = el.getBoundingClientRect();
+    const along = horizontal
+      ? sign * ((b.left + b.right) / 2 - (a.left + a.right) / 2)
+      : sign * ((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2);
+    if (along <= 4) continue;
+    const gap = Math.max(0, horizontal ? (sign > 0 ? b.left - a.right : a.left - b.right) : (sign > 0 ? b.top - a.bottom : a.top - b.bottom));
+    const overlap = horizontal ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) : Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const offset = Math.abs(horizontal ? (b.top + b.bottom - a.top - a.bottom) / 2 : (b.left + b.right - a.left - a.right) / 2);
+    const score = gap + (overlap > 0 ? offset * 0.3 : 400 + offset * 2);
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  }
+  if (best) {
+    navKey = best.dataset.nav;
+    navRefresh();
+  }
+}
+
+function navActivate(el = navElement()) {
+  if (!el) return;
+  const [kind, index] = el.dataset.nav.split("-");
+  if (kind === "clock") nextScene();
+  else if (kind === "weather") openDetail("hours", 0);
+  else if (kind === "hour") openDetail("hours", Number(el.dataset.hour));
+  else if (kind === "day") openDetail("day", Number(index));
+  else if (kind === "device") openDetail("device", Number(index));
+  else if (kind === "ai") openDetail("ai", 0);
+}
+
+function showToast(text, ms = 4000) {
+  const toast = $("toast");
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, ms);
+}
+
+/* Scene carousel: OK on the clock shows the next photo; the live weather scene returns after 5 minutes. */
+function sceneLabel(key) {
+  const words = SCENE_LABEL_OVERRIDES[key] || key.replace(/([A-Z])/g, " $1").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function nextScene() {
+  const shown = manualScene ? SCENE_PHOTOS[manualScene] : currentSceneUrl;
+  const at = SCENE_KEYS.findIndex((key) => SCENE_PHOTOS[key] === shown);
+  manualScene = SCENE_KEYS[(at + 1) % SCENE_KEYS.length];
+  showScene(SCENE_PHOTOS[manualScene]);
+  clearTimeout(manualSceneTimer);
+  manualSceneTimer = setTimeout(() => {
+    manualScene = null;
+    updateScene();
+  }, MANUAL_SCENE_MS);
+  showToast(`${sceneLabel(manualScene)} · live scene returns in 5 min`);
+}
+
+/* Detail panels ------------------------------------------------------- */
+function openDetail(kind, index) {
+  detailState = { kind, index };
+  $("detail").hidden = false;
+  renderDetail();
+  armDetailIdle();
+}
+
+function closeDetail() {
+  detailState = null;
+  clearTimeout(detailIdleTimer);
+  $("detail").hidden = true;
+  $("detailBody").replaceChildren();
+}
+
+function armDetailIdle() {
+  clearTimeout(detailIdleTimer);
+  detailIdleTimer = setTimeout(closeDetail, DETAIL_IDLE_MS);
+}
+
+function stepDetail(delta) {
+  const counts = {
+    hours: lastWeatherData?.hourly?.time?.length || 0,
+    day: lastWeatherData?.daily?.time?.length || 0,
+    device: lastViews.length,
+    ai: 1
+  };
+  const count = counts[detailState.kind];
+  const next = Math.min(count - 1, Math.max(0, detailState.index + delta));
+  if (next === detailState.index) return;
+  detailState.index = next;
+  renderDetail();
+}
+
+function renderDetail() {
+  const builders = { hours: detailHours, day: detailDay, device: detailDevice, ai: detailAi };
+  const out = builders[detailState.kind]();
+  if (!out) {
+    closeDetail();
+    return;
+  }
+  $("detail").dataset.kind = detailState.kind;
+  setText("detailTitle", out.title);
+  setText("detailSub", out.sub || "");
+  setText("detailHint", out.hint);
+  $("detailBody").replaceChildren(...out.body);
+}
+
+function element(tag, className, text = "") {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+function fact(label, value) {
+  const box = element("div", "detail-fact");
+  box.append(element("span", "metric-label", label), element("strong", "", value));
+  return box;
+}
+
+const weekdayShort = new Intl.DateTimeFormat([], { weekday: "short" });
+const hourOnly = new Intl.DateTimeFormat([], { hour: "numeric" });
+
+function hourTile(hourly, i, selected, label = null) {
+  const time = hourly.time[i];
+  const date = new Date(time);
+  const [summary, visual] = weatherInfo(hourly.weather_code?.[i]);
+  const tile = element("article", `hour-card detail-hour${selected ? " selected" : ""}`);
+  tile.dataset.pick = String(i);
+  tile.title = summary;
+  tile.innerHTML = `<p></p><span class="hour-glyph ${weatherGlyphVisual(visual, time)}" aria-hidden="true"></span><strong></strong><span class="chance"></span>`;
+  tile.querySelector("p").textContent = label || hourOnly.format(date);
+  tile.querySelector("strong").textContent = `${round(hourly.temperature_2m?.[i])}°`;
+  const chance = Number(hourly.precipitation_probability?.[i]) || 0;
+  tile.querySelector(".chance").textContent = chance ? `${chance}%` : "";
+  tile.append(precipTag(hourly.precipitation?.[i]));
+  return tile;
+}
+
+function hourSentence(hourly, i) {
+  const date = new Date(hourly.time[i]);
+  const [summary] = weatherInfo(hourly.weather_code?.[i]);
+  const chance = Number(hourly.precipitation_probability?.[i]) || 0;
+  const rain = formatInches(hourly.precipitation?.[i]);
+  return [`${weekdayShort.format(date)} ${formatTime(date)}`, summary, `${round(hourly.temperature_2m?.[i])}°`,
+    chance ? `${chance}% chance of rain${rain ? `, ${rain}` : ""}` : "No rain expected"].join(" · ");
+}
+
+function detailHours() {
+  const hourly = lastWeatherData?.hourly;
+  const times = hourly?.time || [];
+  if (!times.length) return null;
+  const now = Date.now();
+  const first = Math.max(0, times.findIndex((time) => new Date(time).getTime() + 3600000 > now));
+  const index = Math.min(times.length - 1, Math.max(first, detailState.index || first));
+  detailState.index = index;
+  const start = first + Math.floor((index - first) / 24) * 24;
+  const grid = element("div", "detail-hours");
+  for (let i = start; i < Math.min(times.length, start + 24); i += 1) {
+    const date = new Date(times[i]);
+    const label = i === first ? "Now" : date.getHours() === 0 ? weekdayShort.format(date) : null;
+    grid.append(hourTile(hourly, i, i === index, label));
+  }
+  return {
+    title: start === first ? "Next 24 hours" : `From ${weekdayShort.format(new Date(times[start]))} ${formatTime(new Date(times[start]))}`,
+    sub: hourSentence(hourly, index),
+    hint: "◀ ▶ hour by hour   ·   OK or Back to close",
+    body: [grid]
+  };
+}
+
+function detailDay() {
+  const daily = lastWeatherData?.daily;
+  const hourly = lastWeatherData?.hourly || {};
+  const days = daily?.time || [];
+  if (!days.length) return null;
+  const i = Math.min(days.length - 1, Math.max(0, detailState.index));
+  const day = days[i];
+  const noon = new Date(`${day}T12:00:00`);
+  const [summary] = weatherInfo(daily.weather_code?.[i]);
+  const name = i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Intl.DateTimeFormat([], { weekday: "long" }).format(noon);
+  const dateText = new Intl.DateTimeFormat([], { month: "long", day: "numeric" }).format(noon);
+
+  const sunrise = daily.sunrise?.[i] ? new Date(daily.sunrise[i]) : null;
+  const sunset = daily.sunset?.[i] ? new Date(daily.sunset[i]) : null;
+  const hourIdx = (hourly.time || []).map((time, j) => (String(time).startsWith(day) ? j : -1)).filter((j) => j >= 0);
+  const peakChance = Math.max(0, ...hourIdx.map((j) => Number(hourly.precipitation_probability?.[j]) || 0));
+  const facts = element("div", "detail-facts");
+  facts.append(
+    fact("Sunrise", sunrise ? formatTime(sunrise) : "--"),
+    fact("Sunset", sunset ? formatTime(sunset) : "--"),
+    fact("Daylight", sunrise && sunset ? formatDuration(Math.round((sunset - sunrise) / 60000)) : "--"),
+    fact("Rain", `${formatInches(daily.precipitation_sum?.[i], true)}${peakChance ? ` · ${peakChance}%` : ""}`)
+  );
+
+  const hours = element("div", "detail-day-hours");
+  hourIdx.filter((j) => new Date(hourly.time[j]).getHours() % 3 === 0).forEach((j) => {
+    const tile = hourTile(hourly, j, false);
+    tile.removeAttribute("data-pick");
+    hours.append(tile);
+  });
+
+  const week = element("div", "detail-week");
+  days.forEach((_, j) => {
+    const tile = dayTile(daily, j);
+    tile.dataset.pick = String(j);
+    if (j === i) tile.classList.add("selected");
+    week.append(tile);
+  });
+
+  return {
+    title: `${name}, ${dateText}`,
+    sub: `${summary} · High ${round(daily.temperature_2m_max?.[i])}° · Low ${round(daily.temperature_2m_min?.[i])}°`,
+    hint: "◀ ▶ day by day   ·   OK or Back to close",
+    body: [facts, hours.childElementCount ? hours : element("p", "empty-state", "No hourly forecast for this day."), week]
+  };
+}
+
+function detailChart(title, values, { max = null, className, summary }) {
+  const box = element("div", "detail-chart");
+  const head = element("header");
+  head.append(element("span", "metric-label", title), element("strong", "", summary));
+  const axis = element("div", "chart-axis");
+  axis.append(element("span", "", "24 h ago"), element("span", "", "12 h"), element("span", "", "Now"));
+  box.append(head, sparkline(values, { width: 840, height: 130, max, className }), axis);
+  return box;
+}
+
+function seriesStats(values) {
+  const real = values.filter(Number.isFinite);
+  if (!real.length) return null;
+  return { peak: Math.max(...real), avg: real.reduce((sum, v) => sum + v, 0) / real.length };
+}
+
+function detailDevice() {
+  const view = lastViews[detailState.index];
+  if (!view) return null;
+  const card = renderDevice(view, detailState.index);
+  card.removeAttribute("data-nav");
+  card.classList.remove("glass");
+  card.classList.add("detail-device");
+  const title = card.querySelector("header h3").textContent;
+  card.querySelector("header h3").remove();
+
+  const charts = element("div", "detail-charts");
+  const status = view.live ? view.status : null;
+  if (status?.history?.points?.length) {
+    const cpu = historySeries(status, "cpu");
+    const down = historySeries(status, "down");
+    const up = historySeries(status, "up");
+    const cpuStats = seriesStats(cpu);
+    const downStats = seriesStats(down);
+    const upStats = seriesStats(up);
+    charts.append(
+      detailChart("CPU", cpu, { max: 100, className: "spark-cpu", summary: cpuStats ? `avg ${Math.round(cpuStats.avg)}% · peak ${Math.round(cpuStats.peak)}%` : "" }),
+      detailChart("Download", down, { className: "spark-net", summary: downStats ? `avg ${formatRate(downStats.avg)} · peak ${formatRate(downStats.peak)} Mbps` : "" }),
+      detailChart("Upload", up, { className: "spark-up", summary: upStats ? `avg ${formatRate(upStats.avg)} · peak ${formatRate(upStats.peak)} Mbps` : "" })
+    );
+  } else {
+    charts.append(element("p", "empty-state", view.live ? "No 24-hour history yet." : "History shows again when this computer reports."));
+  }
+  const grid = element("div", "detail-device-grid");
+  grid.append(card, charts);
+  return {
+    title,
+    sub: view.live ? `Reporting live · ${status?.hostname || ""}`.replace(/ · $/, "") : "Offline",
+    hint: lastViews.length > 1 ? "◀ ▶ other computers   ·   OK or Back to close" : "OK or Back to close",
+    body: [grid]
+  };
+}
+
+function longReset(window) {
+  const resetAt = window?.resets_at ? new Date(window.resets_at) : null;
+  if (!resetAt || resetAt.getTime() <= Date.now()) return "";
+  const minutes = Math.round((resetAt.getTime() - Date.now()) / 60000);
+  const day = resetAt.toDateString() === new Date().toDateString() ? "today" : weekdayShort.format(resetAt);
+  const wait = minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h` : formatDuration(minutes);
+  return `Resets ${day} at ${formatTime(resetAt)} · in ${wait}`;
+}
+
+function detailAi() {
+  const usage = latestAiUsage(lastViews);
+  if (!usage) return null;
+  const grid = element("div", "detail-ai");
+  [["codex", "Codex"], ["claude", "Claude Code"]].forEach(([service]) => {
+    const box = element("section", "ai-service");
+    box.append($("aiCard").querySelector(`[data-service="${service}"] .ai-brand`).cloneNode(true));
+    const windows = element("div", "ai-windows");
+    const data = usage[service];
+    if (!data || data.error) windows.append(element("p", "ai-note", data ? String(data.error) : "Not set up on the home lab yet"));
+    else {
+      [["5 hours", data.five_hour], ["Week", data.weekly]].forEach(([label, window]) => {
+        const row = aiWindow(label, window);
+        row.querySelector("small").textContent = longReset(window);
+        windows.append(row);
+      });
+    }
+    box.append(windows);
+    grid.append(box);
+  });
+  return {
+    title: "AI usage left",
+    sub: `Checked ${formatWhen(usage.checked_at)}`,
+    hint: "OK or Back to close",
+    body: [grid]
+  };
+}
+
+/* Input ---------------------------------------------------------------- */
+function handleBack() {
+  if (!detailState) return false;
+  closeDetail();
+  return true;
+}
+
+// The Android app calls this for the remote's Back button; false means "leave the app".
+window.hearthBack = handleBack;
+
+document.addEventListener("keydown", (event) => {
+  const direction = NAV_DIRECTIONS[event.key];
+  const ok = event.key === "Enter" || event.key === " " || event.key === "Select" || event.keyCode === 23;
+  const back = event.key === "Escape" || event.key === "Backspace" || event.key === "GoBack" || event.key === "BrowserBack";
+  if (!direction && !ok && !back) return;
+  event.preventDefault();
+  const wasActive = navWake();
+  if (detailState) {
+    if (ok || back) closeDetail();
+    else if (direction === "left") stepDetail(-1);
+    else if (direction === "right") stepDetail(1);
+    return;
+  }
+  if (back) {
+    document.body.classList.remove("nav-active");
+    return;
+  }
+  if (!wasActive) {
+    // The first press only shows where the highlight is.
+    navRefresh();
+    if (!navHintShown) {
+      navHintShown = true;
+      showToast("Arrows to move · OK to open");
+    }
+    return;
+  }
+  if (direction) navMove(direction);
+  else navActivate();
+});
+
+document.addEventListener("click", (event) => {
+  navWake();
+  if (detailState) {
+    const pick = event.target.closest("[data-pick]");
+    if (pick) {
+      detailState.index = Number(pick.dataset.pick);
+      renderDetail();
+    } else if (!event.target.closest(".detail-panel")) closeDetail();
+    return;
+  }
+  const el = event.target.closest("#stage [data-nav]");
+  if (!el) return;
+  navKey = el.dataset.nav;
+  navRefresh();
+  navActivate(el);
+});
 
 /* Boot ---------------------------------------------------------------- */
 window.addEventListener("resize", fit);
