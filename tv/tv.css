@@ -648,19 +648,14 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .project-card.publisher-card { grid-column: auto; grid-row: auto; margin: 0; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.45fr); grid-template-rows: auto; gap: 24px; min-width: 0; align-items: stretch; padding: 20px 23px; }
 .project-card.publisher-card[hidden] { display: none; }
 .project-summary { display: grid; align-content: center; gap: 5px; min-width: 0; }
-.project-summary .project-eyebrow { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .project-card .publisher-masthead { font-size: 41px; margin: 2px 0 7px; }
 .project-card #publisherRun { font-size: 15px; }
-.project-card #publisherHomepage, .project-card #publisherTokens { font-size: 15px; }
 .project-card .publisher-counts { grid-column: auto; grid-row: auto; gap: 6px 8px; font-size: 16px; }
 .project-card .publisher-count-caption { font-size: 14px; font-weight: 650; }
 .project-card .publisher-count-day { display: grid; grid-template-rows: 12px 26px 27px auto; align-items: center; gap: 2px; padding: 6px 5px; border: 1px solid var(--line); border-radius: 10px; }
 .project-card .publisher-count-day strong { grid-row: 2; font-size: 23px; font-weight: 660; }
 .project-card .publisher-count-day time { grid-row: 4; font-size: 14px; }
 .publisher-today-marker { grid-row: 1; font-size: 10px; font-weight: 750; color: #a9cbff; text-transform: uppercase; letter-spacing: .09em; }
-.publisher-bar-track { grid-row: 3; justify-self: center; width: 64%; max-width: 32px; height: 100%; border-radius: 4px; background: rgba(255,255,255,.08); display: flex; align-items: flex-end; overflow: hidden; }
-.publisher-bar-fill { width: 100%; background: #8dabc3; border-radius: 3px; }
-.is-today .publisher-bar-fill { background: #6da8ff; }
 .ops-dock { min-width: 0; grid-column: 1 / -1; grid-row: 5; display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 12px; align-items: stretch; text-shadow: none; }
 .ops-dock .devices { grid-column: 1; grid-row: 1; margin: 0; gap: 12px; }
 .ops-dock .ai-card { grid-column: 2; grid-row: 1; margin: 0; max-width: none; align-self: stretch; align-content: center; padding: 13px 15px; gap: 7px; }
@@ -682,3 +677,16 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .ops-dock .device-op .metric-label { font-size: 10px; }
 .ops-dock .device-op strong { font-size: 14px; }
 .ops-dock .device-stat small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.project-card .publisher-masthead { margin-bottom: 4px; }
+.project-card .publisher-count-day { grid-template-rows: 13px 29px auto; padding: 8px 5px; }
+.project-card .publisher-count-day time { grid-row: 3; }
+.project-card .publisher-count-day strong { font-size: 26px; }
+.publisher-state-line { display: flex; align-items: center; flex-wrap: wrap; font-size: 15px; color: var(--text-2); }
+.publisher-state { display: inline-block; margin-right: 9px; border: 1px solid rgba(194,204,216,.29); background: rgba(194,204,216,.08); color: #d6dee8; padding: 3px 8px; border-radius: 8px; font-weight: 670; }
+.publisher-state[data-state="visible"] { border-color: #5cf09b55; background: #5cf09b19; color: #93f3bc; }
+.publisher-state[data-state="deploying"] { border-color: #6da8ff55; background: #6da8ff19; color: #a9ceff; }
+.publisher-state[data-state="issue"] { border-color: #ff9a7255; background: #ff9a7219; color: #ffc5a8; }
+.ops-dock .device-stat .spark { display: block; width: 100%; max-width: 100%; height: 14px; overflow: hidden; }
+.spark-sample { fill: var(--accent); }
+.ops-dock .device-stat.missing .meter { opacity: .33; background: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 7px); }
+.ops-dock .device-stat.missing strong, .ops-dock .device-stat.missing small { color: var(--muted); }
