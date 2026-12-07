@@ -69,7 +69,6 @@
     caption.textContent = "Articles by publication date (ET)" + (!data ? " · Feed unavailable" : "");
     const days = series(data);
     const today = days[0].key;
-    const peak = Math.max(1, ...days.map((day) => day.count || 0));
     if (options.chronological) days.reverse();
     const cells = days.map((day) => {
       const isToday = day.key === today;
@@ -81,21 +80,14 @@
       if (isToday) date.setAttribute("aria-label", "Today, " + day.label);
       const count = document.createElement("strong");
       count.textContent = day.count === null ? "—" : day.count;
-      if (options.chart) {
-        const bar = document.createElement("span");
-        bar.setAttribute("aria-hidden", "true");
-        bar.className = "publisher-bar-track";
-        const fill = document.createElement("span");
-        fill.className = "publisher-bar-fill";
-        fill.style.height = day.count ? Math.max(8, day.count / peak * 100) + "%" : "0%";
-        bar.append(fill);
+      if (options.todayMarker) {
         if (isToday) {
           const marker = document.createElement("small");
           marker.className = "publisher-today-marker";
           marker.textContent = "Today";
           item.append(marker);
         }
-        item.append(count, bar, date);
+        item.append(count, date);
       } else item.append(date, count);
       return item;
     });

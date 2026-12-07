@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "19";
+const BUILD_VERSION = "20";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -600,28 +600,34 @@ function sparkline(values, { width = 120, height = 28, max = null, className = "
   svg.setAttribute("aria-hidden", "true");
   const points = values.map((v) => (Number.isFinite(v) ? v : null));
   const real = points.filter((v) => v !== null);
-  if (real.length < 2) {
-    const flat = document.createElementNS(ns, "line");
-    flat.setAttribute("x1", "0"); flat.setAttribute("x2", String(width));
-    flat.setAttribute("y1", String(height - 2)); flat.setAttribute("y2", String(height - 2));
-    flat.setAttribute("class", "spark-empty");
-    svg.append(flat);
-    return svg;
-  }
-  const top = Math.max(max ?? Math.max(...real), 0.0001);
+  const top = Math.max(max ?? (real.length ? Math.max(...real) : 0), 0.0001);
   const step = width / Math.max(1, points.length - 1);
-  const coords = points
-    .map((v, i) => (v === null ? null : `${(i * step).toFixed(1)},${(height - 2 - (Math.min(v, top) / top) * (height - 4)).toFixed(1)}`))
-    .filter(Boolean);
-  const area = document.createElementNS(ns, "polygon");
-  const firstX = coords[0].split(",")[0];
-  const lastX = coords[coords.length - 1].split(",")[0];
-  area.setAttribute("points", `${firstX},${height} ${coords.join(" ")} ${lastX},${height}`);
-  area.setAttribute("class", "spark-area");
-  const line = document.createElementNS(ns, "polyline");
-  line.setAttribute("points", coords.join(" "));
-  line.setAttribute("class", "spark-line");
-  svg.append(area, line);
+  const nsEl = (name, attrs) => {
+    const el = document.createElementNS(ns, name);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    return el;
+  };
+  function drawSegment(segment) {
+    if (segment.length === 1) {
+      svg.append(nsEl("circle", { cx: segment[0][0], cy: segment[0][1], r: 1.3, class: "spark-sample" }));
+      return;
+    }
+    if (!segment.length) return;
+    const coords = segment.map((pair) => pair.join(",")).join(" ");
+    svg.append(nsEl("polygon", { points: `${segment[0][0]},${height} ${coords} ${segment[segment.length - 1][0]},${height}`, class: "spark-area" }),
+      nsEl("polyline", { points: coords, class: "spark-line" }));
+  }
+  let segment = [];
+  for (let i = 0; i < points.length; i += 1) {
+    const value = points[i];
+    if (value === null) {
+      drawSegment(segment);
+      segment = [];
+    } else {
+      segment.push([(i * step).toFixed(1), (height - 2 - (Math.max(0, Math.min(value, top)) / top) * (height - 4)).toFixed(1)]);
+    }
+  }
+  drawSegment(segment);
   return svg;
 }
 
@@ -642,16 +648,17 @@ function historySeries(status, key) {
 function deviceStat(label, percent, detail, { warnAt = 90, dangerAt = 101, spark = null } = {}) {
   const cell = document.createElement("div");
   cell.className = "device-stat";
-  const value = Number.isFinite(percent) ? Math.round(percent) : null;
+  const value = Number.isFinite(percent) && percent >= 0 && percent <= 100 ? Math.round(percent) : null;
   cell.innerHTML = `<span class="metric-label"></span><strong></strong><span class="meter"><span></span></span><small></small>`;
   cell.querySelector(".metric-label").textContent = label;
-  cell.querySelector("strong").textContent = value === null ? "--" : `${value}%`;
+  cell.querySelector("strong").textContent = value === null ? "—" : `${value}%`;
+  cell.classList.toggle("missing", value === null);
   const bar = cell.querySelector(".meter span");
-  bar.style.width = `${value ?? 0}%`;
+  bar.style.width = value === null ? "" : `${value}%`;
   if (value !== null && value >= dangerAt) bar.classList.add("danger");
   else if (value !== null && value >= warnAt) bar.classList.add("hot");
   if (spark) cell.querySelector(".meter").replaceWith(spark);
-  cell.querySelector("small").textContent = detail || "";
+  cell.querySelector("small").textContent = detail || (value === null ? "No reading" : "");
   return cell;
 }
 
@@ -685,7 +692,9 @@ function renderDevice({ status, live, seenAt, label }, index) {
   card.dataset.nav = 'device-' + index;
   const header = document.createElement("header");
   header.innerHTML = '<img class="device-brand" src="../brand/dell.svg?v=16" alt=""><span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>';
-  header.querySelector("h3").textContent = label || status?.name || status?.hostname || ('Computer ' + (index + 1));
+  const rawName = label || status?.name || status?.hostname || ('Computer ' + (index + 1));
+  const normalizedName = rawName.toLowerCase().replace(/[^a-z]/g, "");
+  header.querySelector("h3").textContent = {dellrugged: "Dell Rugged", homelab: "Home Lab"}[normalizedName] || rawName;
   card.append(header);
   const dot = header.querySelector(".pill-dot");
   if (!live || !status) {
@@ -698,16 +707,16 @@ function renderDevice({ status, live, seenAt, label }, index) {
   header.querySelector(".device-uptime").textContent = formatUptime(status.uptime_seconds);
   const memory = status.memory || {}, disk = status.disk || {};
   const cpuHistory = historySeries(status, "cpu");
-  const present = [...cpuHistory, status.cpu_percent].filter(Number.isFinite);
-  const cpuPeak = present.length ? '24 h peak ' + Math.round(Math.max(...present)) + '%' : 'Unavailable';
-  const percentOrMissing = (v) => Number.isFinite(v) ? '' : 'Unavailable';
+  const present = cpuHistory.filter((value) => Number.isFinite(value) && value >= 0 && value <= 100);
+  const cpuPeak = present.length >= 2 ? 'Peak ' + Math.round(Math.max(...present)) + '%' : 'No trend';
+  const percentOrMissing = (v) => Number.isFinite(v) ? '' : 'No reading';
   const stats = document.createElement("div");
   stats.className = "device-stats";
   stats.append(
-    deviceStat("CPU", status.cpu_percent, cpuPeak, { spark: sparkline(cpuHistory, { width: 104, height: 18, max: 100, className: "spark-cpu" }) }),
+    deviceStat("CPU", status.cpu_percent, cpuPeak, { spark: sparkline(cpuHistory, { width: 76, height: 14, max: 100, className: "spark-cpu" }) }),
     deviceStat("GPU", status.gpu_percent, percentOrMissing(status.gpu_percent)),
     deviceStat("RAM", memory.percent, Number.isFinite(memory.used_gb) && Number.isFinite(memory.total_gb) ? formatGb(memory.used_gb) + ' / ' + formatGb(memory.total_gb) + ' GB' : 'Unavailable'),
-    deviceStat("Disk", disk.percent, Number.isFinite(disk.free_gb) ? formatGb(disk.free_gb) + ' GB free' : 'Unavailable', { warnAt: 90, dangerAt: 95 })
+    deviceStat("Disk", disk.percent, Number.isFinite(disk.free_gb) ? formatGb(disk.free_gb) + ' GB free' : 'No reading', { warnAt: 90, dangerAt: 95 })
   );
   const power = status.power || {};
   const powerText = typeof power.plugged_in !== "boolean" ? "Unavailable"
@@ -835,34 +844,21 @@ function renderPublisher(views) {
   const card = $("publisherCard");
   const report = TysonsStatus.latest(views.filter((v) => v.live).map((v) => v.status));
   card.hidden = false;
-  TysonsStatus.render($("publisherCounts"), { chronological: true, chart: true });
-  if (!report) {
-    setText("publisherRun", "Awaiting lab status");
-    setText("publisherHomepage", "");
-    $("publisherTokens").hidden = true;
-    return;
-  }
+  TysonsStatus.render($("publisherCounts"), { chronological: true, todayMarker: true });
   const time = (value) => {
     const date = new Date(value);
     if (!value || !Number.isFinite(+date)) return "—";
-    return date.toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    return date.toLocaleString([], { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
   };
-  const run = report.result === "running" ? "Running · " : report.result === "failed" ? "Last run failed · " : "";
-  setText("publisherRun", run + "Last success " + time(report.last_success_at) + " · Next " + time(report.next_run_at));
-  const home = report.homepage === "visible" ? "Latest story on homepage"
-    : report.homepage === "pending" ? "Latest story not on homepage yet"
-    : report.homepage === "no_submission" ? "No autonomous submission yet" : "Homepage not verified";
-  const title = typeof report.headline === "string" ? report.headline.trim() : "";
-  setText("publisherHomepage", report.homepage === "visible" && title ? "On homepage: " + title : home);
-  const data = report.tokens, target = $("publisherTokens");
-  target.hidden = !data;
-  if (data) {
-    const compact = (n) => n >= 1000 ? (Math.round(n / 100) / 10) + "k" : String(n);
-    const calls = Number.isSafeInteger(data.attempts) ? data.attempts + " Codex calls" : "Codex";
-    const measured = Number.isSafeInteger(data.measured) && Number.isSafeInteger(data.attempts)
-      && data.measured === data.attempts && data.attempts > 0 && Number.isSafeInteger(data.input_tokens) && Number.isSafeInteger(data.output_tokens);
-    target.textContent = calls + " · " + (measured ? compact(data.input_tokens) + " in / " + compact(data.output_tokens) + " out" : "tokens unavailable");
-  }
+  const confirmed = (state) => ["visible", "deploying", "issue", "unavailable", "no_submission"].includes(state);
+  const state = !report ? "unavailable" : confirmed(report.homepage) ? report.homepage : "not_verified";
+  const badge = {
+    visible: "Live", deploying: "Deploying", issue: "Publish issue", unavailable: "Status unavailable",
+    no_submission: "No submission", not_verified: "Not verified"
+  }[state];
+  $("publisherHomepage").dataset.state = state;
+  setText("publisherHomepage", badge);
+  setText("publisherRun", report?.last_success_at ? "Last success " + time(report.last_success_at) : "No verified run");
 }
 
 /* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */
