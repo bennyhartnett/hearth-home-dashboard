@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "10";
+const BUILD_VERSION = "11";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -259,9 +259,19 @@ function selectScenePhoto(visual, daily, now = new Date()) {
   return { timeBucket, photoUrl: settings.photoUrl || SCENE_PHOTOS[photoKey] || SCENE_PHOTOS.noon };
 }
 
+/* Clear-sky icon: a sun between that day's own sunrise and sunset, a moon otherwise. (The scene
+   buckets above keep a "sunset" photo for two hours after sunset; the icon should not.) */
 function weatherGlyphVisual(visual, time) {
   if (visual !== "clear") return visual;
-  return solarTimeBucket(lastDailyData, new Date(time)) === "night" ? "clear-night" : visual;
+  const date = new Date(time);
+  const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const i = (lastDailyData?.time || []).indexOf(key);
+  const sunrise = i >= 0 && lastDailyData.sunrise?.[i] ? new Date(lastDailyData.sunrise[i]) : null;
+  const sunset = i >= 0 && lastDailyData.sunset?.[i] ? new Date(lastDailyData.sunset[i]) : null;
+  if (!sunrise || !sunset || Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) {
+    return solarTimeBucket(lastDailyData, date) === "night" ? "clear-night" : visual;
+  }
+  return date >= sunrise && date < sunset ? visual : "clear-night";
 }
 
 /* Crossfade between two image layers so scene changes never flash. */
