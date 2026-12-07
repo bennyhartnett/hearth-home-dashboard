@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "13";
+const BUILD_VERSION = "14";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -665,98 +665,68 @@ function deviceLine(label, text, extra = null, tone = "") {
   return line;
 }
 
+function deviceOp(label, value, icon, tone = "") {
+  const icons = {
+    power: '<path d="M9 4v5m6-5v5M7 9h10v2a5 5 0 0 1-5 5v4m0-4a5 5 0 0 1-5-5z"/>',
+    restarts: '<path d="M20 11a8 8 0 1 1-2-4l2 2m0-5v5h-5"/>',
+    internet: '<path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0m-3 3h.01"/>',
+    updates: '<path d="M5 5h14v14H5zM5 9h14m-7 2v5m-2-2 2 2 2-2"/>'
+  };
+  const cell = document.createElement("div");
+  cell.className = "device-op" + (tone ? " " + tone : "");
+  cell.innerHTML = '<span class="metric-label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icons[icon] + '</svg><span></span></span><strong></strong>';
+  cell.querySelector(".metric-label span").textContent = label;
+  cell.querySelector("strong").textContent = value;
+  return cell;
+}
 function renderDevice({ status, live, seenAt, label }, index) {
   const card = document.createElement("article");
   card.className = "device-card glass";
-  card.dataset.nav = `device-${index}`;
+  card.dataset.nav = 'device-' + index;
   const header = document.createElement("header");
-  header.innerHTML = `<span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>`;
-  header.querySelector("h3").textContent = label || status?.name || status?.hostname || `Computer ${index + 1}`;
+  header.innerHTML = '<img class="device-brand" src="../brand/dell.svg" alt=""><span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>';
+  header.querySelector("h3").textContent = label || status?.name || status?.hostname || ('Computer ' + (index + 1));
   card.append(header);
   const dot = header.querySelector(".pill-dot");
-
   if (!live || !status) {
     card.classList.add("offline");
-    dot.classList.add("down");
-    const seen = seenAt ? `Last seen ${formatTime(new Date(seenAt))}` : "Not reporting";
-    header.querySelector(".device-uptime").textContent = "Offline";
-    const note = document.createElement("p");
-    note.className = "device-offline";
-    note.textContent = `${seen}. The other computers keep reporting on their own.`;
-    card.append(note);
+    dot.classList.add("unavailable");
+    header.querySelector(".device-uptime").textContent = seenAt ? "Offline" : "Unavailable";
     return card;
   }
-
+  dot.classList.add("online");
   header.querySelector(".device-uptime").textContent = formatUptime(status.uptime_seconds);
-  const memory = status.memory || {};
-  const disk = status.disk || {};
+  const memory = status.memory || {}, disk = status.disk || {};
   const cpuHistory = historySeries(status, "cpu");
-  const cpuPeak = Math.max(...cpuHistory.filter(Number.isFinite), status.cpu_percent ?? 0);
+  const present = [...cpuHistory, status.cpu_percent].filter(Number.isFinite);
+  const cpuPeak = present.length ? '24 h peak ' + Math.round(Math.max(...present)) + '%' : 'Unavailable';
+  const percentOrMissing = (v) => Number.isFinite(v) ? '' : 'Unavailable';
   const stats = document.createElement("div");
   stats.className = "device-stats";
   stats.append(
-    deviceStat("CPU", status.cpu_percent, `24 h peak ${Math.round(cpuPeak)}%`, { spark: sparkline(cpuHistory, { width: 104, height: 22, max: 100, className: "spark-cpu" }) }),
-    deviceStat("GPU", status.gpu_percent),
-    deviceStat("RAM", memory.percent, `${formatGb(memory.used_gb)} / ${formatGb(memory.total_gb)} GB`),
-    deviceStat("Disk", disk.percent, `${formatGb(disk.free_gb)} GB free`, { warnAt: 90, dangerAt: 95 })
+    deviceStat("CPU", status.cpu_percent, cpuPeak, { spark: sparkline(cpuHistory, { width: 104, height: 18, max: 100, className: "spark-cpu" }) }),
+    deviceStat("GPU", status.gpu_percent, percentOrMissing(status.gpu_percent)),
+    deviceStat("RAM", memory.percent, Number.isFinite(memory.used_gb) && Number.isFinite(memory.total_gb) ? formatGb(memory.used_gb) + ' / ' + formatGb(memory.total_gb) + ' GB' : 'Unavailable'),
+    deviceStat("Disk", disk.percent, Number.isFinite(disk.free_gb) ? formatGb(disk.free_gb) + ' GB free' : 'Unavailable', { warnAt: 90, dangerAt: 95 })
   );
-  card.append(stats);
-
-  // Internet: latency, connection and link rate; Traffic: live usage plus its 24 h trend.
-  const net = status.network || {};
-  const connection = net.connection ? `${net.connection}${Number.isFinite(net.wifi_signal) ? ` ${net.wifi_signal}%` : ""}` : "";
-  const netParts = net.internet
-    ? [`${net.latency_ms} ms`, connection, formatLinkSpeed(net.link_mbps)]
-    : ["No internet", connection, formatLinkSpeed(net.link_mbps)];
-  card.append(deviceLine("Internet", netParts.filter(Boolean).join(" · "), null, net.internet ? "" : "danger"));
-  const downHistory = historySeries(status, "down");
-  card.append(deviceLine("Traffic", `↓ ${formatRate(net.down_mbps)}  ↑ ${formatRate(net.up_mbps)} Mbps now`, sparkline(downHistory, { width: 150, height: 22, className: "spark-net" })));
-
-  // Power: red as soon as a laptop is unplugged, with Windows' estimate of time left.
   const power = status.power || {};
-  const onBattery = power.has_battery && power.plugged_in === false;
-  let powerText;
-  if (!power.has_battery) powerText = "Plugged in · no battery";
-  else if (onBattery) {
-    const left = Number.isFinite(power.minutes_left) ? `est. ${formatDuration(power.minutes_left)} left` : "estimating time left";
-    powerText = `On battery · ${power.battery_percent}% · ${left}`;
-  } else powerText = `${power.charging ? "Plugged in · charging" : "Plugged in"} · ${power.battery_percent}%`;
-  card.append(deviceLine("Power", powerText, null, onBattery ? "danger" : ""));
-
-  // Restarts today and the last shutdown cause from the event log.
-  const restarts = status.restarts;
-  let restartTone = "";
-  if (restarts) {
-    const boots = Number(restarts.boots_today) || 0;
-    const restartsToday = Math.max(0, boots - 1);
-    const lead = restartsToday ? `${restartsToday}× today` : "None today";
-    const tidy = String(restarts.last_cause || "").replace(/\.exe/gi, "").replace(/ \(SYSTEM\)/, "");
-    const cause = tidy ? `last ${formatWhen(restarts.last_at)}: ${tidy}` : "";
-    if (restartsToday >= 2) restartTone = "warn";
-    card.append(deviceLine("Restarts", [lead, cause].filter(Boolean).join(" · "), null, `${restartTone} wrap`.trim()));
-  }
-
-  // Windows Update: restart pending or failures this week, else when it last installed.
-  const updates = status.updates;
-  let updateTone = "";
-  if (updates) {
-    const parts = [];
-    if (updates.restart_pending) parts.push("Restart pending");
-    if (updates.failed_7d) parts.push(`${updates.failed_7d} failed this week`);
-    if (!parts.length) parts.push("Up to date");
-    if (updates.last_install) parts.push(`last installed ${formatWhen(updates.last_install)}`);
-    if (updates.restart_pending || updates.failed_7d) updateTone = "warn";
-    card.append(deviceLine("Updates", parts.join(" · "), null, `${updateTone} wrap`.trim()));
-  }
-
-  const hot = [status.cpu_percent, status.gpu_percent, memory.percent].some((v) => Number.isFinite(v) && v >= 90) || (disk.percent ?? 0) >= 90;
-  if (onBattery || !net.internet || (disk.percent ?? 0) >= 95) {
-    dot.classList.add("down");
-    card.classList.add("alert");
-  } else if (hot || restartTone || updateTone) dot.classList.add("warn");
+  const powerText = typeof power.plugged_in !== "boolean" ? "Unavailable"
+    : power.plugged_in ? "Plugged in" : power.has_battery ? "On battery" : "Unplugged";
+  const boots = status.restarts?.boots_today;
+  const restartText = Number.isFinite(boots) ? Math.max(0, boots - 1) + " today" : "Unavailable";
+  const net = status.network || {};
+  const internetText = typeof net.internet !== "boolean" ? "Unavailable" : !net.internet ? "Offline"
+    : Number.isFinite(net.latency_ms) ? net.latency_ms + " ms" : "Connected";
+  const update = status.updates || {};
+  const installTime = formatWhen(update.last_install);
+  const updateText = installTime || (update.restart_pending === true ? "Restart due" : "Unavailable");
+  stats.append(deviceOp("Power", powerText, "power", power.plugged_in === false ? "warn" : ""),
+    deviceOp("Restarts", restartText, "restarts", boots > 2 ? "warn" : ""),
+    deviceOp("Internet", internetText, "internet", net.internet === false ? "warn" : ""),
+    deviceOp("Updates", updateText, "updates", update.restart_pending === true ? "warn" : ""));
+  card.append(stats);
   return card;
 }
-
 /* Fire TV card: from whichever computer reported most recently; ADB link per computer. */
 function wifiQuality(rssi) {
   if (!Number.isFinite(rssi)) return "";
@@ -812,7 +782,7 @@ const AI_STALE_MS = 20 * 60 * 1000;
 function formatReset(date) {
   const now = new Date();
   if (date.toDateString() === now.toDateString()) return formatTime(date);
-  if (date - now < 6 * 86400000) return new Intl.DateTimeFormat([], { weekday: "short" }).format(date);
+  if (date - now < 6 * 86400000) return new Intl.DateTimeFormat([], { weekday: "short", hour: "numeric", minute: "2-digit" }).format(date);
   return new Intl.DateTimeFormat([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
 }
 
@@ -870,14 +840,24 @@ function renderPublisher(views) {
   const time = (value) => {
     const date = new Date(value);
     if (!value || !Number.isFinite(+date)) return "—";
-    return date.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    return date.toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   };
   const run = report.result === "running" ? "Running · " : report.result === "failed" ? "Last run failed · " : "";
   setText("publisherRun", run + "Last success " + time(report.last_success_at) + " · Next " + time(report.next_run_at));
   const home = report.homepage === "visible" ? "Latest story on homepage"
     : report.homepage === "pending" ? "Latest story not on homepage yet"
     : report.homepage === "no_submission" ? "No autonomous submission yet" : "Homepage not verified";
-  setText("publisherHomepage", home);
+  const title = typeof report.headline === "string" ? report.headline.trim() : "";
+  setText("publisherHomepage", report.homepage === "visible" && title ? "On homepage: " + title : home);
+  const data = report.tokens, target = $("publisherTokens");
+  target.hidden = !data;
+  if (data) {
+    const compact = (n) => n >= 1000 ? (Math.round(n / 100) / 10) + "k" : String(n);
+    const calls = Number.isSafeInteger(data.attempts) ? data.attempts + " Codex calls" : "Codex";
+    const measured = Number.isSafeInteger(data.measured) && Number.isSafeInteger(data.attempts)
+      && data.measured === data.attempts && data.attempts > 0 && Number.isSafeInteger(data.input_tokens) && Number.isSafeInteger(data.output_tokens);
+    target.textContent = calls + " · " + (measured ? compact(data.input_tokens) + " in / " + compact(data.output_tokens) + " out" : "tokens unavailable");
+  }
 }
 
 /* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */

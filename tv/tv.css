@@ -557,3 +557,41 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .publisher-card p { color: var(--text-2); font-size: 15px; font-weight: 500; }
 
 @supports (aspect-ratio: 1 / 1) { .sky-scene { height: auto; aspect-ratio: 1 / 1; } }
+
+/* Keep all live cards above Fire TV's lower safe edge at 1920×1080. */
+.time-block { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); column-gap: 20px; align-content: start; }
+.ops-stack { grid-row: 1 / span 4; max-width: none; }
+.ops-stack .ai-card { max-width: none; }
+.publisher-card { grid-column: 1; grid-row: 4; margin-top: 15px; min-width: 0; }
+.publisher-card h3 { display: flex; align-items: center; gap: 8px; }
+.publication-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+.publisher-card p { line-height: 1.25; }
+#publisherHomepage { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.devices { grid-row: 5; margin-top: 16px; gap: 16px; }
+.device-card { padding: 14px 16px; gap: 8px; }
+.device-card header { gap: 8px; }
+.device-brand { width: 23px; height: 23px; flex: 0 0 23px; }
+.device-card .pill-dot.online { background: #4ee398; box-shadow: 0 0 12px #4ee39888; }
+.device-card .pill-dot.unavailable { background: #a9b1b8; box-shadow: none; }
+.device-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.device-stat { padding: 8px 10px; gap: 4px; }
+.device-stat strong { font-size: 26px; }
+.device-stat .metric-label { font-size: 15px; }
+.device-op { display: grid; gap: 3px; min-width: 0; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 8px; }
+.device-op .metric-label { display: flex; align-items: center; gap: 4px; font-size: 12px; letter-spacing: .04em; }
+.device-op svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.device-op strong { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.device-op.warn strong { color: var(--accent-2); }
+.ai-window { grid-template-columns: 50px minmax(0, 1fr) 58px 142px; gap: 6px; }
+.ai-card { padding: 15px 17px; gap: 9px; }
+.ai-service { gap: 4px; }
+.ai-windows { padding-left: 32px; }
+.weather-card { gap: 12px; }
+.weather-card .sun-times { padding: 12px; }
+.weather-card .weather-metrics { gap: 8px; }
+.weather-card .weather-metrics > div { padding: 8px 14px; }
+.forecast { padding: 12px; gap: 11px; }
+.hourly-strip, .daily-list { gap: 7px; }
+.hour-card, .daily-item { padding: 8px 4px; gap: 5px; }
+.forecast .hour-glyph { width: 34px; height: 34px; }
+.forecast .hour-card strong, .forecast .daily-item strong { font-size: 25px; }

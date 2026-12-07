@@ -33,6 +33,12 @@
     if (value != null) el.textContent = value;
     return el;
   }
+  function brand(file) {
+    const img = node("img", "ops-brand");
+    img.src = "brand/" + file + ".svg";
+    img.alt = "";
+    return img;
+  }
   function pair(target, label, value) {
     const row = node("div", "ops-row");
     row.append(node("span", "ops-label", label), node("strong", "", value));
@@ -53,7 +59,7 @@
     details.dataset.port = port;
     const head = node("summary", "ops-head");
     const live = data && data.online !== false && age(data.generated_at) >= -60000 && age(data.generated_at) < 180000;
-    head.append(node("strong", "ops-title", labels[port]), node("span", live ? "ops-online" : "ops-offline", live ? "Online" : "Not reporting"));
+    head.append(brand("dell"), node("strong", "ops-title", labels[port]), node("span", live ? "ops-online" : "ops-offline", live ? "Online" : "Not reporting"));
     details.append(head);
     card.append(details);
     const body = node("div", "ops-more glass");
@@ -83,7 +89,9 @@
   }
   function aiCard(title, data, fallback) {
     const card = node("article", "ops-card ops-ai-card");
-    card.append(node("h3", "", title));
+    const header = node("h3", "ops-ai-head");
+    header.append(brand(title === "Codex" ? "codex" : "claude-code"), node("span", "", title));
+    card.append(header);
     const stats = node("div", "ops-stats");
     if (!data || data.error) card.append(node("p", "ops-note", fallback));
     else {
