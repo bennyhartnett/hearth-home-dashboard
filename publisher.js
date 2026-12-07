@@ -62,21 +62,41 @@
     }
     return running;
   }
-  async function render(root) {
+  async function render(root, options = {}) {
     const data = await get();
     const caption = document.createElement("span");
     caption.className = "publisher-count-caption";
     caption.textContent = "Articles by publication date (ET)" + (!data ? " · Feed unavailable" : "");
-    const cells = series(data).map((day, i) => {
+    const days = series(data);
+    const today = days[0].key;
+    const peak = Math.max(1, ...days.map((day) => day.count || 0));
+    if (options.chronological) days.reverse();
+    const cells = days.map((day) => {
+      const isToday = day.key === today;
       const item = document.createElement("span");
-      item.className = "publisher-count-day" + (!i ? " is-today" : "");
+      item.className = "publisher-count-day" + (isToday ? " is-today" : "");
       const date = document.createElement("time");
       date.dateTime = day.key;
       date.textContent = day.label;
-      if (!i) date.setAttribute("aria-label", "Today, " + day.label);
+      if (isToday) date.setAttribute("aria-label", "Today, " + day.label);
       const count = document.createElement("strong");
       count.textContent = day.count === null ? "—" : day.count;
-      item.append(date, count);
+      if (options.chart) {
+        const bar = document.createElement("span");
+        bar.setAttribute("aria-hidden", "true");
+        bar.className = "publisher-bar-track";
+        const fill = document.createElement("span");
+        fill.className = "publisher-bar-fill";
+        fill.style.height = day.count ? Math.max(8, day.count / peak * 100) + "%" : "0%";
+        bar.append(fill);
+        if (isToday) {
+          const marker = document.createElement("small");
+          marker.className = "publisher-today-marker";
+          marker.textContent = "Today";
+          item.append(marker);
+        }
+        item.append(count, bar, date);
+      } else item.append(date, count);
       return item;
     });
     while (root.firstChild) root.removeChild(root.firstChild);

@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "17";
+const BUILD_VERSION = "18";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -835,7 +835,7 @@ function renderPublisher(views) {
   const card = $("publisherCard");
   const report = TysonsStatus.latest(views.filter((v) => v.live).map((v) => v.status));
   card.hidden = false;
-  TysonsStatus.render($("publisherCounts"));
+  TysonsStatus.render($("publisherCounts"), { chronological: true, chart: true });
   if (!report) {
     setText("publisherRun", "Awaiting lab status");
     setText("publisherHomepage", "");

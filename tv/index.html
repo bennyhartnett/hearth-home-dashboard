@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="17">
+    <meta name="custom-display-build" content="18">
     <title>Home · TV</title>
-    <link rel="stylesheet" href="tv.css?v=17">
+    <link rel="stylesheet" href="tv.css?v=18">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -29,8 +29,29 @@
               <span class="pill-dot offline" aria-hidden="true"></span><span>Offline</span>
             </div>
           </div>
-          <!-- AI plan usage left, from the home lab's status agent (homelab/ai-usage.ps1). Logos: Simple Icons (CC0). -->
-          <div class="ops-stack">
+          <section class="projects-deck" aria-label="Autonomous projects">
+            <article id="publisherCard" class="project-card publisher-card glass" hidden aria-label="Tysons Times status">
+              <div class="project-summary">
+                <p class="project-eyebrow">Autonomous publishing</p>
+                <h3 class="publisher-masthead"><span>Tysons</span> <span class="publisher-masthead-accent">Times</span></h3>
+                <p id="publisherRun"></p>
+                <p id="publisherHomepage"></p>
+                <p id="publisherTokens" hidden></p>
+              </div>
+              <div class="publisher-counts" id="publisherCounts" aria-label="Published article counts"></div>
+            </article>
+          </section>
+          <article id="tvCard" class="tv-card glass" aria-label="Fire TV" hidden>
+            <header><span id="tvDot" class="pill-dot"></span><h3>Fire TV</h3><span id="tvUptime" class="device-uptime"></span></header>
+            <p class="device-line"><span class="metric-label">Wi-Fi</span><span id="tvWifi" class="device-text">--</span></p>
+            <div class="tv-storage">
+              <p class="device-line"><span class="metric-label">Storage</span><span id="tvStorage" class="device-text">--</span></p>
+              <span class="meter"><span id="tvStorageMeter"></span></span>
+            </div>
+            <div class="device-line tv-links-line"><span class="metric-label">ADB</span><div id="tvLinks" class="tv-links"></div></div>
+          </article>
+          <section class="ops-dock" aria-label="Computers and AI">
+            <div id="devices" class="devices" aria-label="Computers" hidden></div>
           <article id="aiCard" class="ai-card glass" data-nav="ai" aria-label="AI usage left" hidden>
             <header><h3>AI usage left</h3><span id="aiUpdated" class="device-uptime"></span></header>
             <div class="ai-service" data-service="codex">
@@ -42,24 +63,7 @@
               <div class="ai-windows"></div>
             </div>
           </article>
-          </div>
-          <article id="publisherCard" class="publisher-card glass" hidden aria-label="Tysons Times status">
-            <h3 class="publisher-masthead"><span>Tysons</span> <span class="publisher-masthead-accent">Times</span></h3>
-            <p id="publisherRun"></p>
-            <p id="publisherHomepage"></p>
-            <p id="publisherTokens" hidden></p>
-            <div class="publisher-counts" id="publisherCounts" aria-label="Published article counts"></div>
-          </article>
-          <article id="tvCard" class="tv-card glass" aria-label="Fire TV" hidden>
-            <header><span id="tvDot" class="pill-dot"></span><h3>Fire TV</h3><span id="tvUptime" class="device-uptime"></span></header>
-            <p class="device-line"><span class="metric-label">Wi-Fi</span><span id="tvWifi" class="device-text">--</span></p>
-            <div class="tv-storage">
-              <p class="device-line"><span class="metric-label">Storage</span><span id="tvStorage" class="device-text">--</span></p>
-              <span class="meter"><span id="tvStorageMeter"></span></span>
-            </div>
-            <div class="device-line tv-links-line"><span class="metric-label">ADB</span><div id="tvLinks" class="tv-links"></div></div>
-          </article>
-          <section id="devices" class="devices" aria-label="Computers" hidden></section>
+          </section>
         </section>
 
         <article class="weather-card glass" data-nav="weather">
@@ -115,7 +119,7 @@
         </section>
       </div>
     </div>
-    <script src="../publisher.js?v=17"></script>
-    <script src="tv.js?v=17"></script>
+    <script src="../publisher.js?v=18"></script>
+    <script src="tv.js?v=18"></script>
   </body>
 </html>
