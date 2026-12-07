@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "20";
+const BUILD_VERSION = "21";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -658,7 +658,7 @@ function deviceStat(label, percent, detail, { warnAt = 90, dangerAt = 101, spark
   if (value !== null && value >= dangerAt) bar.classList.add("danger");
   else if (value !== null && value >= warnAt) bar.classList.add("hot");
   if (spark) cell.querySelector(".meter").replaceWith(spark);
-  cell.querySelector("small").textContent = detail || (value === null ? "No reading" : "");
+  cell.querySelector("small").textContent = detail || (value === null ? "No data" : "");
   return cell;
 }
 
