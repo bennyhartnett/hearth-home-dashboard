@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "1";
+const BUILD_VERSION = "2";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -419,13 +419,43 @@ async function updateHomelab() {
   }
 }
 
+function formatUptime(seconds) {
+  if (!Number.isFinite(seconds)) return "";
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  return days ? `Up ${days}d ${hours}h` : `Up ${hours || 1}h`;
+}
+
 function renderHomelab(status, live) {
-  const host = status.host || {};
-  const nodes = status.tailscale || [];
-  const parts = [host.hostname, `CPU ${Math.round(host.cpu_percent ?? 0)}%`];
-  if (nodes.length) parts.push(`Tailscale ${nodes.filter((n) => n.online).length}/${nodes.length}`);
-  const hot = (host.cpu_percent ?? 0) >= 90 || (host.memory_percent ?? 0) >= 90 || (host.disk_percent ?? 0) >= 95;
-  $("homelabDot").className = `pill-dot${!live ? " down" : hot ? " warn" : ""}`;
+  // Prefer the headless lab laptop; fall back to the machine serving the feed.
+  const lab = status.lab;
+  const host = lab || status.host || {};
+  const name = lab ? lab.name || "Home lab" : host.hostname;
+  let parts;
+  let state = "";
+  if (lab && !lab.online) {
+    const seen = lab.last_seen ? ` · last seen ${formatTime(new Date(lab.last_seen))}` : "";
+    parts = [name, `Offline${seen}`];
+    state = " down";
+  } else {
+    const battery = host.battery;
+    const onBattery = battery && !battery.plugged_in;
+    parts = [
+      name,
+      `CPU ${Math.round(host.cpu_percent ?? 0)}%`,
+      `RAM ${Math.round(host.memory_percent ?? 0)}%`,
+      lab ? formatUptime(host.uptime_seconds) : "",
+      onBattery ? `On battery ${Math.round(battery.percent)}%` : ""
+    ];
+    if (!lab) {
+      const nodes = status.tailscale || [];
+      if (nodes.length) parts.push(`Tailscale ${nodes.filter((n) => n.online).length}/${nodes.length}`);
+    }
+    const hot = (host.cpu_percent ?? 0) >= 90 || (host.memory_percent ?? 0) >= 90 || (host.disk_percent ?? 0) >= 95;
+    const servicesDown = lab && Object.values(lab.services || {}).some((s) => s && s !== "Running");
+    if (hot || onBattery || servicesDown) state = " warn";
+  }
+  $("homelabDot").className = `pill-dot${!live ? " down" : state}`;
   setText("homelabLabel", parts.filter(Boolean).join(" · "));
   $("homelabPill").hidden = false;
 }
