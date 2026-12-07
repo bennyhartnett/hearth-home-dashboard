@@ -692,3 +692,12 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .ops-dock .device-stat.missing strong, .ops-dock .device-stat.missing small { color: var(--muted); }
 .ops-dock .device-stat.missing .meter > span { display: none; }
 .ops-dock .device-stat small { font-size: 12px; }
+/* Power replaces the old update-time tile and owns two columns. */
+.ops-dock .device-op-power { grid-column: span 2; }
+.ops-dock .device-op-power.battery-alert { color: #ffd9d9; border-color: #ff636a; background: #651f29; animation: lab-battery-pulse 4.5s ease-in-out infinite alternate; }
+.ops-dock .device-op-power.battery-alert .metric-label { color: #ffd9d9; }
+.ops-dock .device-op-power.battery-alert strong { color: #fff0f1; letter-spacing: .02em; }
+@keyframes lab-battery-pulse { to { box-shadow: 0 0 13px #ff505666; } }
+@media (prefers-reduced-motion: reduce) { .ops-dock .device-op-power.battery-alert { animation: none; } }
+.project-card .publisher-counts[data-period="weekly"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.publisher-total { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); white-space: nowrap; font-weight: 650; }

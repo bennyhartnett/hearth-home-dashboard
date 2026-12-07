@@ -23,6 +23,20 @@
     }
     return days;
   }
+  function weeklySeries(data, now = new Date()) {
+    const today = dayKey(now);
+    const date = new Date(today + "T00:00:00Z");
+    const dayMs = 86400000;
+    const monday = +date - ((date.getUTCDay() + 6) % 7) * dayMs;
+    return Array.from({length: 4}, (_, offset) => {
+      const start = new Date(monday - offset * 7 * dayMs);
+      const end = new Date(+start + 6 * dayMs);
+      const key = start.toISOString().slice(0, 10);
+      const endKey = offset === 0 ? today : end.toISOString().slice(0, 10);
+      return {key, label: label.format(start) + " – " + label.format(end),
+        count: data ? data.filter(row => row.date >= key && row.date <= endKey).length : null};
+    });
+  }
   function parse(data) {
     if (!Array.isArray(data) || !data.length) throw new Error("Invalid public article index");
     const ids = new Map();
@@ -62,12 +76,22 @@
     }
     return running;
   }
+  const renderSequence = new WeakMap();
   async function render(root, options = {}) {
+    const sequence = (renderSequence.get(root) || 0) + 1;
+    renderSequence.set(root, sequence);
     const data = await get();
+    if (renderSequence.get(root) !== sequence) return;
+    const weekly = options.period === "weekly";
+    if (options.period) root.dataset.period = options.period;
+    if (options.totalTarget) options.totalTarget.textContent = data
+      ? data.length.toLocaleString("en-US") + " total" : "Total unavailable";
     const caption = document.createElement("span");
     caption.className = "publisher-count-caption";
     caption.textContent = "Articles by publication date (ET)" + (!data ? " · Feed unavailable" : "");
-    const days = series(data);
+    if (options.period) caption.textContent = (weekly ? "Weekly" : "Daily") +
+      " · Published articles (ET)" + (data ? "" : " · Feed unavailable");
+    const days = weekly ? weeklySeries(data) : series(data);
     const today = days[0].key;
     if (options.chronological) days.reverse();
     const cells = days.map((day) => {
@@ -77,14 +101,14 @@
       const date = document.createElement("time");
       date.dateTime = day.key;
       date.textContent = day.label;
-      if (isToday) date.setAttribute("aria-label", "Today, " + day.label);
+      if (isToday) date.setAttribute("aria-label", (weekly ? "This week, " : "Today, ") + day.label);
       const count = document.createElement("strong");
       count.textContent = day.count === null ? "—" : day.count;
       if (options.todayMarker) {
         if (isToday) {
           const marker = document.createElement("small");
           marker.className = "publisher-today-marker";
-          marker.textContent = "Today";
+          marker.textContent = weekly ? "This week" : "Today";
           item.append(marker);
         }
         item.append(count, date);
@@ -94,6 +118,6 @@
     while (root.firstChild) root.removeChild(root.firstChild);
     root.append(caption, ...cells);
   }
-  window.TysonsStatus = {latest, render, parse, series};
+  window.TysonsStatus = {latest, render, parse, series, weeklySeries};
 })();
 
