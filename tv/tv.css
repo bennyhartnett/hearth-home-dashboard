@@ -690,3 +690,5 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .spark-sample { fill: var(--accent); }
 .ops-dock .device-stat.missing .meter { opacity: .33; background: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 7px); }
 .ops-dock .device-stat.missing strong, .ops-dock .device-stat.missing small { color: var(--muted); }
+.ops-dock .device-stat.missing .meter > span { display: none; }
+.ops-dock .device-stat small { font-size: 12px; }
