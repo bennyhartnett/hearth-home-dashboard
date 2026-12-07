@@ -72,13 +72,15 @@
       item.className = "publisher-count-day" + (!i ? " is-today" : "");
       const date = document.createElement("time");
       date.dateTime = day.key;
-      date.textContent = (!i ? "Today " : "") + day.label;
+      date.textContent = day.label;
+      if (!i) date.setAttribute("aria-label", "Today, " + day.label);
       const count = document.createElement("strong");
       count.textContent = day.count === null ? "—" : day.count;
       item.append(date, count);
       return item;
     });
-    root.replaceChildren(caption, ...cells);
+    while (root.firstChild) root.removeChild(root.firstChild);
+    root.append(caption, ...cells);
   }
   window.TysonsStatus = {latest, render, parse, series};
 })();
