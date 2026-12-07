@@ -456,3 +456,95 @@ body {
 .ai-window strong { font-size: 22px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .ai-window small { font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ai-note { font-size: 17px; color: var(--muted); }
+
+/* Remote focus, toast and detail panels ------------------------------ */
+[data-nav] {
+  cursor: pointer;
+  outline: 4px solid transparent;
+  outline-offset: 6px;
+  transition: outline-color 0.2s ease, box-shadow 0.25s ease, transform 0.25s ease, background-color 0.25s ease;
+}
+#clock[data-nav] { border-radius: 22px; outline-offset: 10px; }
+body.nav-active .nav-focus {
+  outline-color: var(--accent);
+  box-shadow: var(--shadow-soft), 0 0 44px rgba(92, 240, 155, 0.35);
+}
+body.nav-active .hour-card.nav-focus,
+body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05); background: rgba(255, 255, 255, 0.12); outline-offset: 3px; }
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 14px 30px;
+  border-radius: 999px;
+  font-size: 24px;
+  font-weight: 600;
+  white-space: nowrap;
+  --glass: rgba(10, 20, 16, 0.78);
+}
+.toast[hidden] { display: none; }
+
+.detail {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 6, 5, 0.55);
+  animation: detail-fade 0.25s ease;
+}
+.detail[hidden] { display: none; }
+.detail-panel {
+  --glass: rgba(10, 20, 16, 0.8);
+  width: 1520px;
+  max-height: 960px;
+  padding: 40px 48px 28px;
+  display: grid;
+  gap: 28px;
+  overflow: hidden;
+  animation: detail-rise 0.3s ease;
+}
+.detail-head h2 { font-size: 54px; font-weight: 600; letter-spacing: -0.02em; }
+.detail-sub { margin-top: 8px; font-size: 26px; color: var(--text-2); }
+.detail-body { display: grid; gap: 24px; min-height: 0; }
+.detail-hint { font-size: 19px; font-weight: 600; color: var(--muted); text-align: right; letter-spacing: 0.02em; white-space: pre; }
+
+.detail-hours { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+.detail-day-hours { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+.detail-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.detail-hour { padding: 14px 4px; gap: 6px; }
+.detail-hour .chance { font-size: 17px; font-weight: 700; color: var(--blue); min-height: 1.2em; }
+.detail-body [data-pick] { cursor: pointer; }
+.hour-card.selected, .daily-item.selected { background: rgba(92, 240, 155, 0.16); border-color: rgba(92, 240, 155, 0.65); }
+
+.detail-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.detail-fact { padding: 18px 22px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); display: grid; gap: 6px; }
+.detail-fact strong { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.detail-device-grid { display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 40px; align-items: start; }
+.device-card.detail-device { padding: 0; background: none; border: 0; box-shadow: none; }
+.detail-charts { display: grid; gap: 18px; }
+.detail-chart { display: grid; gap: 6px; }
+.detail-chart header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.detail-chart header strong { font-size: 21px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chart-axis { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--muted); }
+.spark-up .spark-line { stroke: var(--accent-2); }
+.spark-up .spark-area { fill: var(--accent-2); }
+
+.detail-ai { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.detail-ai .ai-service { padding: 26px 30px; border-radius: var(--radius); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); gap: 20px; align-content: start; }
+.detail-ai .ai-brand { font-size: 32px; }
+.detail-ai .ai-logo { width: 38px; height: 38px; }
+.detail-ai .ai-windows { padding-left: 0; gap: 22px; }
+.detail-ai .ai-window { grid-template-columns: 96px minmax(0, 1fr) 96px; row-gap: 8px; }
+.detail-ai .ai-window .metric-label { font-size: 18px; }
+.detail-ai .ai-window strong { font-size: 34px; }
+.detail-ai .ai-window small { grid-column: 1 / -1; font-size: 20px; white-space: normal; }
+.detail-ai .meter { height: 12px; }
+.detail-ai .ai-note { font-size: 22px; }
+
+@keyframes detail-fade { from { opacity: 0; } }
+@keyframes detail-rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
