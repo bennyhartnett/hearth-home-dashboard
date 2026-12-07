@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "11";
+const BUILD_VERSION = "12";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -186,7 +186,7 @@ function formatRainTime(time) {
   const hour = new Intl.DateTimeFormat([], { hour: "numeric" }).format(date);
   if (sameDay) return hour;
   if (tomorrow) return `tmrw ${hour}`;
-  return new Intl.DateTimeFormat([], { weekday: "short" }).format(date);
+  return `${new Intl.DateTimeFormat([], { weekday: "short" }).format(date)} ${formatTime(date)}`;
 }
 
 function formatAqi(value) {
@@ -518,6 +518,7 @@ async function updateDevices() {
   if (!urls.length) {
     $("tvCard").hidden = true;
     $("aiCard").hidden = true;
+    $("publisherCard").hidden = true;
     lastViews = [];
     navRefresh();
     return;
@@ -540,6 +541,7 @@ async function updateDevices() {
   container.replaceChildren(...views.map((view, i) => renderDevice(view, i)));
   renderTv(views);
   renderAi(views);
+  renderPublisher(views);
   navRefresh();
 }
 
@@ -584,7 +586,7 @@ function formatWhen(iso) {
   const yesterday = new Date(today.getTime() - 86400000).toDateString() === date.toDateString();
   if (sameDay) return formatTime(date);
   if (yesterday) return `yesterday ${formatTime(date)}`;
-  return new Intl.DateTimeFormat([], { month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
 }
 
 /* 24-hour sparkline as inline SVG. values: numbers or null; max: fixed scale or the data's own max. */
@@ -811,14 +813,14 @@ function formatReset(date) {
   const now = new Date();
   if (date.toDateString() === now.toDateString()) return formatTime(date);
   if (date - now < 6 * 86400000) return new Intl.DateTimeFormat([], { weekday: "short" }).format(date);
-  return new Intl.DateTimeFormat([], { month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
 }
 
 function aiWindow(label, window) {
   const resetAt = window?.resets_at ? new Date(window.resets_at) : null;
   const rolledOver = resetAt && resetAt.getTime() <= Date.now(); // the window reset since the last check
   const used = Number(window?.used_percent);
-  const left = rolledOver ? 100 : window && Number.isFinite(used) ? Math.max(0, Math.round(100 - used)) : null;
+  const left = !rolledOver && window && Number.isFinite(used) ? Math.max(0, Math.round(100 - used)) : null;
   const row = document.createElement("div");
   row.className = "ai-window";
   row.innerHTML = '<span class="metric-label"></span><span class="meter"><span></span></span><strong></strong><small></small>';
@@ -857,6 +859,24 @@ function renderAi(views) {
     }
     box.replaceChildren(aiWindow("5 hr", data.five_hour), aiWindow("Week", data.weekly));
   });
+}
+
+function renderPublisher(views) {
+  const card = $("publisherCard");
+  const report = views.find((v) => v.live && v.status?.publisher)?.status.publisher;
+  card.hidden = !report;
+  if (!report) return;
+  const time = (value) => {
+    const date = new Date(value);
+    if (!value || !Number.isFinite(+date)) return "—";
+    return date.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  };
+  const run = report.result === "running" ? "Running · " : report.result === "failed" ? "Last run failed · " : "";
+  setText("publisherRun", run + "Last success " + time(report.last_success_at) + " · Next " + time(report.next_run_at));
+  const home = report.homepage === "visible" ? "Latest story on homepage"
+    : report.homepage === "pending" ? "Latest story not on homepage yet"
+    : report.homepage === "no_submission" ? "No autonomous submission yet" : "Homepage not verified";
+  setText("publisherHomepage", home);
 }
 
 /* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */

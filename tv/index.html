@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="11">
+    <meta name="custom-display-build" content="12">
     <title>Home · TV</title>
-    <link rel="stylesheet" href="tv.css?v=11">
+    <link rel="stylesheet" href="tv.css?v=12">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -30,6 +30,7 @@
             </div>
           </div>
           <!-- AI plan usage left, from the home lab's status agent (homelab/ai-usage.ps1). Logos: Simple Icons (CC0). -->
+          <div class="ops-stack">
           <article id="aiCard" class="ai-card glass" data-nav="ai" aria-label="AI usage left" hidden>
             <header><h3>AI usage left</h3><span id="aiUpdated" class="device-uptime"></span></header>
             <div class="ai-service" data-service="codex">
@@ -41,6 +42,12 @@
               <div class="ai-windows"></div>
             </div>
           </article>
+          <article id="publisherCard" class="publisher-card glass" hidden aria-label="Tysons Times status">
+            <h3>Tysons Times</h3>
+            <p id="publisherRun"></p>
+            <p id="publisherHomepage"></p>
+          </article>
+          </div>
           <article id="tvCard" class="tv-card glass" aria-label="Fire TV" hidden>
             <header><span id="tvDot" class="pill-dot"></span><h3>Fire TV</h3><span id="tvUptime" class="device-uptime"></span></header>
             <p class="device-line"><span class="metric-label">Wi-Fi</span><span id="tvWifi" class="device-text">--</span></p>
@@ -106,6 +113,6 @@
         </section>
       </div>
     </div>
-    <script src="tv.js?v=11"></script>
+    <script src="tv.js?v=12"></script>
   </body>
 </html>
