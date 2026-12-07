@@ -30,3 +30,27 @@
   .ops-online, .ops-offline { white-space: nowrap; }
   .ops-card .ops-title { white-space: nowrap; }
 }
+.ops-head { align-items: center; }
+.ops-head .ops-brand { width: 25px; height: 15px; flex-basis: 25px; }
+.ops-publisher { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 7px; align-items: center; }
+.ops-publisher-head { display: grid; gap: 4px; min-width: 0; }
+.ops-publisher-head p { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9px, 1.2vw, 14px); }
+@font-face { font-family: "UnifrakturCook"; src: url("brand/tysons-masthead.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
+.ops-publisher h3.publisher-masthead {
+  display: inline-flex; align-items: baseline; gap: .08em; font-family: "UnifrakturCook", "Old English Text MT", Georgia, serif;
+  font-weight: 700; font-size: clamp(18px, 2.1vw, 25px); line-height: .95; letter-spacing: -.055em; white-space: nowrap;
+}
+.publisher-masthead-accent { color: #6da8ff; }
+.ops-publisher .publisher-counts { font-size: clamp(10px, 1.24vw, 15px); }
+@media (max-width: 600px) { .ops-publisher { grid-template-columns: 1fr; } }
+
+/* Public Tysons archive and independently reported local scheduler status. */
+.publisher-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: center; gap: 3px 5px; min-width: 0; }
+.publisher-count-caption { grid-column: 1 / -1; color: var(--text-2); font-size: .8em; white-space: nowrap; }
+.publisher-count-day { display: flex; flex-direction: column; justify-content: center; text-align: center; white-space: nowrap; background: rgba(255,255,255,.06); border-radius: 5px; padding: 3px 2px; min-width: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.publisher-count-day time { color: var(--text-2); font-size: .82em; }
+.publisher-count-day.is-today { background: rgba(109,168,255,.2); }
+/* Explicit margins also work on older kiosk WebViews without flex gap. */
+.ops-head, .ops-ai-head { gap: 0; }
+.ops-head .ops-brand, .ops-ai-head .ops-brand { margin-right: 9px; }
+.ops-head::after { margin-left: 5px; }

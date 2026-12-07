@@ -35,7 +35,7 @@
   }
   function brand(file) {
     const img = node("img", "ops-brand");
-    img.src = "brand/" + file + ".svg";
+    img.src = "brand/" + file + ".svg" + (file === "dell" ? "?v=16" : "");
     img.alt = "";
     return img;
   }
@@ -128,6 +128,13 @@
     inFlight = true;
     try {
       const data = await Promise.all(configured.map(read));
+      TysonsStatus.render(root.querySelector("[data-publisher-counts]"));
+      const report = TysonsStatus.latest(data);
+      const status = report?.result === "running" ? "Running" : report?.result === "failed" ? "Last run failed" : "";
+      const last = report?.last_success_at ? timestamp(report.last_success_at) : "";
+      const next = report?.next_run_at ? timestamp(report.next_run_at) : "";
+      const onHome = report?.homepage === "visible" && report.headline ? "On homepage: " + report.headline : "";
+      root.querySelector("[data-publisher-status]").textContent = [status, last && "Last success " + last, next && "Next " + next, onHome].filter(Boolean).join(" · ") || "Awaiting lab status";
       const expanded = Array.from(machineRegion.querySelectorAll("details[open]"), (d) => d.dataset.port);
       replace(machineRegion, configured.map((p, i) => machine(p, data[i])));
       machineRegion.querySelectorAll("details").forEach((d) => { d.open = expanded.includes(d.dataset.port); });
