@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "21";
+const BUILD_VERSION = "22";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -680,7 +680,7 @@ function deviceOp(label, value, icon, tone = "") {
     updates: '<path d="M5 5h14v14H5zM5 9h14m-7 2v5m-2-2 2 2 2-2"/>'
   };
   const cell = document.createElement("div");
-  cell.className = "device-op" + (tone ? " " + tone : "");
+  cell.className = "device-op device-op-" + icon + (tone ? " " + tone : "");
   cell.innerHTML = '<span class="metric-label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icons[icon] + '</svg><span></span></span><strong></strong>';
   cell.querySelector(".metric-label span").textContent = label;
   cell.querySelector("strong").textContent = value;
@@ -718,21 +718,24 @@ function renderDevice({ status, live, seenAt, label }, index) {
     deviceStat("RAM", memory.percent, Number.isFinite(memory.used_gb) && Number.isFinite(memory.total_gb) ? formatGb(memory.used_gb) + ' / ' + formatGb(memory.total_gb) + ' GB' : 'Unavailable'),
     deviceStat("Disk", disk.percent, Number.isFinite(disk.free_gb) ? formatGb(disk.free_gb) + ' GB free' : 'No reading', { warnAt: 90, dangerAt: 95 })
   );
-  const power = status.power || {};
-  const powerText = typeof power.plugged_in !== "boolean" ? "Unavailable"
+  const sampleAge = Date.now() - Date.parse(status.generated_at);
+  const power = sampleAge >= -60_000 && sampleAge < 180_000 ? status.power || {} : {};
+  const powerState = typeof power.plugged_in !== "boolean" ? "Unavailable"
     : power.plugged_in ? "Plugged in" : power.has_battery ? "On battery" : "Unplugged";
+  const labOnBattery = normalizedName === "homelab" && power.has_battery === true && power.plugged_in === false;
+  const battery = power.has_battery === true && Number.isFinite(power.battery_percent)
+    && power.battery_percent >= 0 && power.battery_percent <= 100 ? Math.round(power.battery_percent) : null;
+  const powerLabel = labOnBattery ? "ON BATTERY" : powerState;
+  const powerText = battery === null ? powerLabel
+    : (powerLabel === "Unavailable" ? "" : powerLabel + " · ") + battery + "%";
   const boots = status.restarts?.boots_today;
   const restartText = Number.isFinite(boots) ? Math.max(0, boots - 1) + " today" : "Unavailable";
   const net = status.network || {};
   const internetText = typeof net.internet !== "boolean" ? "Unavailable" : !net.internet ? "Offline"
     : Number.isFinite(net.latency_ms) ? net.latency_ms + " ms" : "Connected";
-  const update = status.updates || {};
-  const installTime = formatWhen(update.last_install);
-  const updateText = installTime || (update.restart_pending === true ? "Restart due" : "Unavailable");
-  stats.append(deviceOp("Power", powerText, "power", power.plugged_in === false ? "warn" : ""),
+  stats.append(deviceOp("Power", powerText, "power", labOnBattery ? "battery-alert" : power.plugged_in === false ? "warn" : ""),
     deviceOp("Restarts", restartText, "restarts", boots > 2 ? "warn" : ""),
-    deviceOp("Internet", internetText, "internet", net.internet === false ? "warn" : ""),
-    deviceOp("Updates", updateText, "updates", update.restart_pending === true ? "warn" : ""));
+    deviceOp("Internet", internetText, "internet", net.internet === false ? "warn" : ""));
   card.append(stats);
   return card;
 }
@@ -840,11 +843,16 @@ function renderAi(views) {
   });
 }
 
+let publisherPeriod = "daily";
+function renderPublisherCounts() {
+  TysonsStatus.render($("publisherCounts"), { chronological: true, todayMarker: true,
+    period: publisherPeriod, totalTarget: $("publisherTotal") });
+}
 function renderPublisher(views) {
   const card = $("publisherCard");
   const report = TysonsStatus.latest(views.filter((v) => v.live).map((v) => v.status));
   card.hidden = false;
-  TysonsStatus.render($("publisherCounts"), { chronological: true, todayMarker: true });
+  renderPublisherCounts();
   const time = (value) => {
     const date = new Date(value);
     if (!value || !Number.isFinite(+date)) return "—";
@@ -1345,5 +1353,9 @@ scheduleRefresh();
 setInterval(updateClock, 1000);
 setInterval(updateDevices, DEVICE_REFRESH_MS);
 setInterval(drift, DRIFT_INTERVAL_MS);
+setInterval(() => {
+  publisherPeriod = publisherPeriod === "daily" ? "weekly" : "daily";
+  renderPublisherCounts();
+}, 9000);
 setTimeout(() => checkForUpdate().catch(() => {}), 15 * 1000);
 setInterval(() => checkForUpdate().catch(() => {}), UPDATE_CHECK_INTERVAL_MS);
