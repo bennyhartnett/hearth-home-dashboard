@@ -616,3 +616,25 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
   white-space: nowrap;
 }
 .publisher-masthead-accent { color: #6da8ff; }
+#stage { top: 88px; }
+.publisher-card { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: 10px; }
+.publisher-card > :not(.publisher-counts) { grid-column: 1; min-width: 0; }
+.publisher-card .publisher-counts { grid-column: 2; grid-row: 1 / span 4; font-size: 14px; }
+#publisherRun { font-size: 14px; }
+.device-brand { width: 33px; height: 17px; flex-basis: 33px; object-fit: contain; }
+
+/* Public Tysons archive and independently reported local scheduler status. */
+.publisher-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: center; gap: 3px 5px; min-width: 0; }
+.publisher-count-caption { grid-column: 1 / -1; color: var(--text-2); font-size: .8em; white-space: nowrap; }
+.publisher-count-day { display: flex; flex-direction: column; justify-content: center; text-align: center; white-space: nowrap; background: rgba(255,255,255,.06); border-radius: 5px; padding: 3px 2px; min-width: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.publisher-count-day time { color: var(--text-2); font-size: .82em; }
+.publisher-count-day.is-today { background: rgba(109,168,255,.2); }
+/* Fixed desktop-canvas tracks keep the older Fire TV WebView from shrinking
+   the 1:1 scene's grid track below its physical height. */
+.weather-card { grid-template-rows: 424px max-content max-content max-content; row-gap: 16px; }
+.weather-card .sky-scene { width: 424px; height: 424px; justify-self: center; box-shadow: 0 4px 13px rgba(0,0,0,.22); }
+.weather-card .sun-times { min-height: 0; }
+.weather-card { padding-top: 19px; padding-bottom: 19px; }
+.weather-card .sun-times { padding-top: 8px; padding-bottom: 8px; }
+.weather-card .weather-metrics > div { padding-top: 5px; padding-bottom: 5px; gap: 2px; }
+.weather-card .weather-metrics strong { font-size: 24px; }

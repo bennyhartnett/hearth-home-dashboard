@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "15";
+const BUILD_VERSION = "16";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -518,7 +518,7 @@ async function updateDevices() {
   if (!urls.length) {
     $("tvCard").hidden = true;
     $("aiCard").hidden = true;
-    $("publisherCard").hidden = true;
+    renderPublisher([]);
     lastViews = [];
     navRefresh();
     return;
@@ -684,7 +684,7 @@ function renderDevice({ status, live, seenAt, label }, index) {
   card.className = "device-card glass";
   card.dataset.nav = 'device-' + index;
   const header = document.createElement("header");
-  header.innerHTML = '<img class="device-brand" src="../brand/dell.svg" alt=""><span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>';
+  header.innerHTML = '<img class="device-brand" src="../brand/dell.svg?v=16" alt=""><span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>';
   header.querySelector("h3").textContent = label || status?.name || status?.hostname || ('Computer ' + (index + 1));
   card.append(header);
   const dot = header.querySelector(".pill-dot");
@@ -833,10 +833,15 @@ function renderAi(views) {
 
 function renderPublisher(views) {
   const card = $("publisherCard");
-  const report = views.filter((v) => v.live).map((v) => v.status?.ai_usage?.publisher || v.status?.publisher)
-    .find((value) => value && Date.now() - Date.parse(value.checked_at) < 20 * 60 * 1000);
-  card.hidden = !report;
-  if (!report) return;
+  const report = TysonsStatus.latest(views.filter((v) => v.live).map((v) => v.status));
+  card.hidden = false;
+  TysonsStatus.render($("publisherCounts"));
+  if (!report) {
+    setText("publisherRun", "Awaiting lab status");
+    setText("publisherHomepage", "");
+    $("publisherTokens").hidden = true;
+    return;
+  }
   const time = (value) => {
     const date = new Date(value);
     if (!value || !Number.isFinite(+date)) return "—";

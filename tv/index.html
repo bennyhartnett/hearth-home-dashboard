@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="15">
+    <meta name="custom-display-build" content="16">
     <title>Home · TV</title>
-    <link rel="stylesheet" href="tv.css?v=15">
+    <link rel="stylesheet" href="tv.css?v=16">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -48,6 +48,7 @@
             <p id="publisherRun"></p>
             <p id="publisherHomepage"></p>
             <p id="publisherTokens" hidden></p>
+            <div class="publisher-counts" id="publisherCounts" aria-label="Published article counts"></div>
           </article>
           <article id="tvCard" class="tv-card glass" aria-label="Fire TV" hidden>
             <header><span id="tvDot" class="pill-dot"></span><h3>Fire TV</h3><span id="tvUptime" class="device-uptime"></span></header>
@@ -114,6 +115,7 @@
         </section>
       </div>
     </div>
-    <script src="tv.js?v=15"></script>
+    <script src="../publisher.js?v=16"></script>
+    <script src="tv.js?v=16"></script>
   </body>
 </html>
