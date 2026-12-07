@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "23";
+const BUILD_VERSION = "24";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -22,13 +22,13 @@ const WEATHER_CODES = {
   51: ["Light drizzle", "rainy"],
   53: ["Drizzle", "rainy"],
   55: ["Heavy drizzle", "rainy"],
-  56: ["Freezing drizzle", "rainy"],
-  57: ["Freezing drizzle", "rainy"],
+  56: ["Freezing drizzle", "icy"],
+  57: ["Freezing drizzle", "icy"],
   61: ["Light rain", "rainy"],
   63: ["Rain", "rainy"],
   65: ["Heavy rain", "rainy"],
-  66: ["Freezing rain", "rainy"],
-  67: ["Freezing rain", "rainy"],
+  66: ["Freezing rain", "icy"],
+  67: ["Freezing rain", "icy"],
   71: ["Light snow", "snowy"],
   73: ["Snow", "snowy"],
   75: ["Heavy snow", "snowy"],
@@ -45,15 +45,23 @@ const WEATHER_CODES = {
 
 const SCENE_PHOTOS = Object.freeze({
   fog: "../scenes/fog_daniel.png",
+  fogDawn: "../scenes/fog_dawn_daniel.png",
   fogNight: "../scenes/fog_night_daniel.png",
   snow: "../scenes/snow_daniel.png",
   snowDawn: "../scenes/snow_dawn_daniel.png",
+  snowDusk: "../scenes/snow_dusk_daniel.png",
   snowNight: "../scenes/snow_night_daniel.png",
   rain: "../scenes/rainy_daniel.png",
+  rainDawn: "../scenes/rain_dawn_daniel.png",
   rainDusk: "../scenes/rain_dusk_daniel.png",
   rainNight: "../scenes/rain_night_daniel.png",
   stormDay: "../scenes/storm_day_daniel.png",
+  stormDusk: "../scenes/storm_dusk_daniel.png",
   stormNight: "../scenes/storm_night_daniel.png",
+  freezingRain: "../scenes/freezing_rain_daniel.png",
+  postStorm: "../scenes/post_storm_daniel.png",
+  firstFrost: "../scenes/first_frost_daniel.png",
+  aqiHaze: "../scenes/aqi_haze_daniel.png",
   cloudy: "../scenes/cloudy_daniel.png",
   cloudyDawn: "../scenes/cloudy_dawn_daniel.png",
   cloudyDusk: "../scenes/cloudy_dusk_daniel.png",
@@ -70,16 +78,30 @@ const SCENE_PHOTOS = Object.freeze({
   thermal: "../scenes/thermal_daniel.png",
   electro: "../scenes/electro_daniel.png",
   threeD: "../scenes/3d_daniel.png",
-  radar: "../scenes/radar_daniel.png"
+  radar: "../scenes/radar_daniel.png",
+  lidar: "../scenes/lidar_daniel.png",
+  blueprint: "../scenes/blueprint_daniel.png",
+  miniature: "../scenes/miniature_daniel.png",
+  noir: "../scenes/noir_daniel.png",
+  infrared: "../scenes/infrared_daniel.png",
+  vhs: "../scenes/vhs_daniel.png",
+  watercolor: "../scenes/watercolor_daniel.png",
+  holidayLights: "../scenes/holiday_lights_daniel.png",
+  halloween: "../scenes/halloween_daniel.png",
+  julyFourth: "../scenes/july_fourth_daniel.png"
 });
 const WEATHER_SCENE_BY_VISUAL_AND_TIME = Object.freeze({
-  foggy: Object.freeze({ night: "fogNight", default: "fog" }),
-  rainy: Object.freeze({ sunset: "rainDusk", night: "rainNight", default: "rain" }),
-  storm: Object.freeze({ night: "stormNight", default: "stormDay" }),
-  snowy: Object.freeze({ morning: "snowDawn", night: "snowNight", default: "snow" }),
+  foggy: Object.freeze({ morning: "fogDawn", night: "fogNight", default: "fog" }),
+  rainy: Object.freeze({ morning: "rainDawn", sunset: "rainDusk", night: "rainNight", default: "rain" }),
+  storm: Object.freeze({ sunset: "stormDusk", night: "stormNight", default: "stormDay" }),
+  snowy: Object.freeze({ morning: "snowDawn", sunset: "snowDusk", night: "snowNight", default: "snow" }),
+  icy: Object.freeze({ default: "freezingRain" }),
   cloudy: Object.freeze({ morning: "cloudyDawn", noon: "cloudy", sunset: "cloudyDusk", night: "cloudyNight" })
 });
-const OVERNIGHT_SCENE_BY_HOUR = Object.freeze({ 0: "nightVision", 1: "thermal", 2: "electro", 3: "threeD", 4: "radar" });
+const OVERNIGHT_SCENE_POOL = Object.freeze([
+  "nightVision", "thermal", "electro", "threeD", "radar", "lidar",
+  "blueprint", "miniature", "noir", "infrared", "vhs", "watercolor"
+]);
 const MORNING_BEFORE_SUNRISE_MINUTES = 45;
 const MORNING_AFTER_SUNRISE_MINUTES = 180;
 const SUNSET_BEFORE_MINUTES = 90;
@@ -105,6 +127,7 @@ applySettingsFromUrl();
 let liveCache = loadLiveCache();
 let lastDailyData = null;
 let lastWeatherVisual = "clear";
+let lastSceneContext = {};
 let currentSceneUrl = "";
 let lastWeatherData = null;
 let lastViews = [];
@@ -249,19 +272,68 @@ function weatherSceneKey(visual, timeBucket) {
   return scenes?.[timeBucket] || scenes?.default || null;
 }
 
-function selectScenePhoto(visual, daily, now = new Date()) {
+function dayOfYear(now = new Date()) {
+  const start = new Date(now.getFullYear(), 0, 0);
+  return Math.floor((now - start) / 86400000);
+}
+
+function overnightSceneKey(now = new Date()) {
+  const hour = now.getHours();
+  if (hour < 0 || hour > 4) return null;
+  return OVERNIGHT_SCENE_POOL[(dayOfYear(now) * 5 + hour) % OVERNIGHT_SCENE_POOL.length];
+}
+
+function contextualSceneKey(visual, timeBucket, context = {}, now = new Date()) {
+  if (visual !== "clear" && visual !== "cloudy") return null;
+
+  const month = now.getMonth();
+  const day = now.getDate();
+  const evening = timeBucket === "sunset" || timeBucket === "night";
+  if (month === 6 && day === 4 && evening) return "julyFourth";
+  if (month === 9 && day === 31 && evening) return "halloween";
+  if (month === 11 && evening) return "holidayLights";
+  const airAqi = Number(context.airAqi);
+  const temperature = Number(context.temperature);
+  if (Number.isFinite(airAqi) && airAqi >= 151 && timeBucket !== "night") return "aqiHaze";
+  if (context.recentlyWet && timeBucket !== "night") return "postStorm";
+  if ((month >= 10 || month <= 2) && context.temperature != null && Number.isFinite(temperature) && temperature <= 37 && timeBucket === "morning") return "firstFrost";
+  return null;
+}
+
+function recentPrecipitation(hourly = {}, now = new Date(), hours = 3) {
+  const times = hourly.time || [];
+  const amounts = hourly.precipitation || [];
+  const end = now.getTime();
+  const start = end - hours * 60 * 60 * 1000;
+  return times.reduce((total, time, index) => {
+    const timestamp = new Date(time).getTime();
+    return timestamp >= start && timestamp <= end ? total + (Number(amounts[index]) || 0) : total;
+  }, 0);
+}
+
+function sceneContextFromWeather(data = {}, airAqi = null, now = new Date()) {
+  return {
+    airAqi,
+    temperature: data.current?.temperature_2m,
+    recentlyWet: recentPrecipitation(data.hourly, now) >= 0.01
+  };
+}
+
+function selectScenePhoto(visual, daily, now = new Date(), context = {}) {
   const timeBucket = solarTimeBucket(daily, now);
-  let photoKey = weatherSceneKey(visual, timeBucket);
+  let photoKey = contextualSceneKey(visual, timeBucket, context, now)
+    || weatherSceneKey(visual, timeBucket);
   if (!photoKey) {
-    photoKey = OVERNIGHT_SCENE_BY_HOUR[now.getHours()]
+    photoKey = overnightSceneKey(now)
       || (timeBucket === "noon" ? seasonalNoonSceneKey(now) : timeBucket);
   }
-  return { timeBucket, photoUrl: settings.photoUrl || SCENE_PHOTOS[photoKey] || SCENE_PHOTOS.noon };
+  return { timeBucket, photoKey, photoUrl: settings.photoUrl || SCENE_PHOTOS[photoKey] || SCENE_PHOTOS.noon };
 }
 
 /* Clear-sky icon: a sun between that day's own sunrise and sunset, a moon otherwise. (The scene
    buckets above keep a "sunset" photo for two hours after sunset; the icon should not.) */
 function weatherGlyphVisual(visual, time) {
+  if (visual === "icy") return "rainy";
   if (visual !== "clear") return visual;
   const date = new Date(time);
   const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -291,9 +363,10 @@ function showScene(url) {
 }
 
 function updateScene(now = new Date()) {
-  const scene = selectScenePhoto(lastWeatherVisual, lastDailyData, now);
+  const scene = selectScenePhoto(lastWeatherVisual, lastDailyData, now, lastSceneContext);
   if (!manualScene) showScene(scene.photoUrl);
-  $("skyScene").className = `sky-scene ${scene.timeBucket} ${lastWeatherVisual}`;
+  const skyVisual = lastWeatherVisual === "icy" ? "rainy" : lastWeatherVisual;
+  $("skyScene").className = `sky-scene ${scene.timeBucket} ${skyVisual}`;
 }
 
 /* Clock and pills ---------------------------------------------------- */
@@ -385,6 +458,7 @@ function renderWeather(data, airAqi, savedAt) {
   lastWeatherData = data;
   lastDailyData = daily;
   lastWeatherVisual = visual;
+  lastSceneContext = sceneContextFromWeather(data, airAqi, new Date());
 
   setText("currentTemp", round(current.temperature_2m));
   setText("weatherSummary", summary);
@@ -960,7 +1034,24 @@ const NAV_IDLE_MS = 20 * 1000;
 const DETAIL_IDLE_MS = 2 * 60 * 1000;
 const MANUAL_SCENE_MS = 5 * 60 * 1000;
 const SCENE_KEYS = Object.keys(SCENE_PHOTOS);
-const SCENE_LABEL_OVERRIDES = { noon: "Day", morning: "Dawn", sunset: "Dusk", summer: "Summer haze", threeD: "3D" };
+const SCENE_LABEL_OVERRIDES = {
+  noon: "Day",
+  morning: "Dawn",
+  sunset: "Dusk",
+  summer: "Summer haze",
+  threeD: "3D",
+  fogDawn: "Fog dawn",
+  snowDusk: "Snow dusk",
+  rainDawn: "Rain dawn",
+  stormDusk: "Storm dusk",
+  freezingRain: "Freezing rain",
+  postStorm: "Post-storm clearing",
+  firstFrost: "First frost",
+  aqiHaze: "AQI haze",
+  nightVision: "Night vision",
+  holidayLights: "December lights",
+  julyFourth: "July Fourth"
+};
 const NAV_DIRECTIONS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 
 let navKey = "weather";

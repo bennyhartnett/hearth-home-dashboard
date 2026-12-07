@@ -11,9 +11,9 @@ The page is intentionally safe for a public repo:
 ## What It Shows
 
 - Current weather from Open-Meteo.
-- Animated weather/time-of-day scene and automatic photo scene selection based on dominant weather plus sunrise/sunset-aware time buckets.
+- Animated weather/time-of-day scene and automatic photo selection based on dominant weather plus sunrise/sunset-aware time buckets. Cloudy, foggy, rainy, snowy, icy, and stormy conditions receive dedicated time-aware scenes; clear daytime scenes follow the calendar season. The display also reacts to recent rain, first frost, unhealthy air, July Fourth, Halloween, and December evenings.
 - Clickable scene photo carousel that reverts to the automatic weather/time image after five minutes.
-- Overnight specialty photo cycle from midnight through 5 AM.
+- Rotating overnight specialty-art pool from midnight through 4:59 AM, including night vision, thermal, radar, LiDAR, blueprint, miniature, noir, infrared, VHS, watercolor, and other treatments.
 - A clickable Swiss-modern black-and-white map of 923 N Daniel, rendered from real OpenStreetMap geometry, with connected edge-to-edge routes that honor one-way streets and roundabouts. Traffic density follows a separate weekday/weekend demand model, while per-road speed and blue/yellow/red congestion states follow VDOT 511 and require two consecutive readings before changing. Single-color car silhouettes occupy directional lane offsets, enter or leave only beyond the frame, and use alternating intersection right-of-way phases. Clicking the map inverts its black-and-white base without recoloring the cars or home icon.
 - Toll-free route estimates via OSRM, with clickable turn-by-turn route details.
 - Nearby Capital Bikeshare stations via CityBikes.
