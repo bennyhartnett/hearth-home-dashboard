@@ -111,6 +111,9 @@ assert(styles.includes('[data-map-inverted="true"] .map-base-image'), "Map must 
 
 const sceneFiles = [...app.matchAll(/"\.\/scenes\/([^"]+\.png)"/g)].map((match) => match[1]);
 assert(sceneFiles.length > 0, "No scene photo references found.");
+assert(app.includes("WEATHER_SCENE_BY_VISUAL_AND_TIME") && app.includes("seasonalNoonSceneKey"), "Hearth must use time-aware weather scenes and seasonal clear-day scenes.");
+assert(app.includes("OVERNIGHT_SCENE_POOL") && app.includes("contextualSceneKey") && app.includes("sceneContextFromWeather"), "Hearth must use rotating specialty and contextual scenes.");
+assert(!app.includes("HERO_PHOTO_SEQUENCE.forEach"), "Hearth must not preload every full-resolution scene at startup.");
 sceneFiles.forEach((fileName) => {
   assert(fs.existsSync(path.join(root, "scenes", fileName)), `Missing scene file: scenes/${fileName}`);
 });
@@ -127,6 +130,8 @@ assert(tvIndex.match(/tv\.css\?v=(\d+)/)?.[1] === tvBuild, "tv.css?v must match 
 assert(tvIndex.match(/tv\.js\?v=(\d+)/)?.[1] === tvBuild, "tv.js?v must match the TV build marker.");
 assert(/fallbackLat: ""/.test(tvJs) && /fallbackLon: ""/.test(tvJs), "The TV page must not commit a location.");
 assert(/statusUrls: ""/.test(tvJs), "The TV page must not commit computer status addresses.");
+assert(tvJs.includes("WEATHER_SCENE_BY_VISUAL_AND_TIME") && tvJs.includes("seasonalNoonSceneKey"), "TV must use the same time-aware weather and seasonal scene selection as Hearth.");
+assert(tvJs.includes("OVERNIGHT_SCENE_POOL") && tvJs.includes("contextualSceneKey") && tvJs.includes("sceneContextFromWeather"), "TV must use rotating specialty and contextual scenes.");
 [...tvJs.matchAll(/"\.\.\/scenes\/([^"]+\.png)"/g)].forEach((match) => {
   assert(fs.existsSync(path.join(root, "scenes", match[1])), `TV page references missing scene: scenes/${match[1]}`);
 });
