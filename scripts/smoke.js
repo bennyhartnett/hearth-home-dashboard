@@ -126,7 +126,7 @@ assert(tvJs.match(/const BUILD_VERSION = "([^"]+)"/)?.[1] === tvBuild, "tv/tv.js
 assert(tvIndex.match(/tv\.css\?v=(\d+)/)?.[1] === tvBuild, "tv.css?v must match the TV build marker.");
 assert(tvIndex.match(/tv\.js\?v=(\d+)/)?.[1] === tvBuild, "tv.js?v must match the TV build marker.");
 assert(/fallbackLat: ""/.test(tvJs) && /fallbackLon: ""/.test(tvJs), "The TV page must not commit a location.");
-assert(/homelabUrl: ""/.test(tvJs), "The TV page must not commit a home-lab address.");
+assert(/statusUrls: ""/.test(tvJs), "The TV page must not commit computer status addresses.");
 [...tvJs.matchAll(/"\.\.\/scenes\/([^"]+\.png)"/g)].forEach((match) => {
   assert(fs.existsSync(path.join(root, "scenes", match[1])), `TV page references missing scene: scenes/${match[1]}`);
 });

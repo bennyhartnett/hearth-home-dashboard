@@ -3,12 +3,13 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "3";
+const BUILD_VERSION = "4";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
 const UPDATE_CHECK_INTERVAL_MS = 60 * 1000;
-const HOMELAB_REFRESH_MS = 30 * 1000;
+const DEVICE_REFRESH_MS = 15 * 1000;
+const DEVICE_TIMEOUT_MS = 5 * 1000;
 const DRIFT_INTERVAL_MS = 3 * 60 * 1000;
 
 const WEATHER_CODES = {
@@ -70,8 +71,9 @@ const DEFAULT_SETTINGS = {
   fallbackLat: "",
   fallbackLon: "",
   photoUrl: "",
-  // Optional local home-lab feed (firetv-mcp dashboard server via adb reverse). Empty hides the pill.
-  homelabUrl: ""
+  // Optional computer status agents (homelab/status-agent.ps1), comma-separated loopback URLs that each
+  // computer maps onto the TV with its own adb reverse. Each one is shown on its own; empty hides them.
+  statusUrls: ""
 };
 
 const $ = (id) => document.getElementById(id);
@@ -283,7 +285,7 @@ async function updateWeather() {
     precipitation_unit: "inch",
     current: "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,cloud_cover",
     hourly: "temperature_2m,weather_code,precipitation_probability,precipitation",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset"
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum"
   });
 
   const [forecast, air] = await Promise.allSettled([
@@ -341,6 +343,9 @@ function renderWeather(data, airAqi, savedAt) {
   setText("highTemp", `${round(daily.temperature_2m_max?.[0])}°`);
   setText("lowTemp", `${round(daily.temperature_2m_min?.[0])}°`);
   setText("rainSoon", findNextRain(data.hourly || {}));
+  setText("rainToday", formatInches(daily.precipitation_sum?.[0], true));
+  const week = (daily.precipitation_sum || []).slice(0, 7).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  setText("rainWeek", formatInches(daily.precipitation_sum ? week : null, true));
   setText("airQuality", formatAqi(airAqi));
   setText("updatedLine", `Updated ${formatTime(new Date(savedAt))}`);
 
@@ -355,6 +360,21 @@ function renderWeather(data, airAqi, savedAt) {
   updateScene(now);
   renderHourly(data.hourly || {});
   renderDaily(daily);
+}
+
+/* Rain in inches (Open-Meteo precipitation_unit=inch). Zero shows as "0 in" in the tiles and nothing on cards. */
+function formatInches(value, showZero = false) {
+  const inches = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(inches)) return showZero ? "--" : "";
+  if (inches < 0.005) return showZero ? "0 in" : "";
+  return `${inches < 0.1 ? inches.toFixed(2) : inches.toFixed(1)} in`;
+}
+
+function precipTag(value) {
+  const tag = document.createElement("em");
+  tag.className = "precip";
+  tag.textContent = formatInches(value) || " ";
+  return tag;
 }
 
 function renderHourly(hourly) {
@@ -376,6 +396,7 @@ function renderHourly(hourly) {
     card.innerHTML = `<p></p><span class="hour-glyph ${weatherGlyphVisual(visual, time)}" aria-hidden="true"></span><strong></strong>`;
     card.querySelector("p").textContent = new Intl.DateTimeFormat([], { hour: "numeric" }).format(new Date(time));
     card.querySelector("strong").textContent = `${round(hourly.temperature_2m?.[i])}°`;
+    card.append(precipTag(hourly.precipitation?.[i]));
     container.append(card);
   });
 }
@@ -395,69 +416,147 @@ function renderDaily(daily) {
     lo.className = "lo";
     lo.textContent = `${round(daily.temperature_2m_min?.[i])}°`;
     strong.append(lo);
+    item.append(precipTag(daily.precipitation_sum?.[i]));
     container.append(item);
   });
 }
 
-/* Optional home-lab pill --------------------------------------------- */
-async function updateHomelab() {
-  const pill = $("homelabPill");
-  if (!settings.homelabUrl) {
-    pill.hidden = true;
-    return;
-  }
+/* Computer status cards ------------------------------------------------
+   Each URL is one computer's status agent, mapped onto the TV by that computer's own adb reverse,
+   so every card loads (or shows offline) independently of the others. */
+// "Name=http://127.0.0.1:8791/,Home lab=http://127.0.0.1:8792/" (the name is optional; it labels a card
+// for a computer that is off and has never reported).
+function statusSources() {
+  return String(settings.statusUrls || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .map((entry) => {
+      const at = entry.search(/https?:\/\//);
+      return at < 0 ? null : { name: entry.slice(0, at).replace(/=\s*$/, "").trim(), url: entry.slice(at) };
+    })
+    .filter(Boolean);
+}
+
+async function fetchDeviceStatus(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DEVICE_TIMEOUT_MS);
   try {
-    const response = await fetch(new URL("api/status", settings.homelabUrl), { cache: "no-store" });
+    const response = await fetch(new URL("api/status", url), { cache: "no-store", signal: controller.signal });
     if (!response.ok) throw new Error(String(response.status));
-    const status = await response.json();
-    saveLiveCacheEntry("homelab", { status });
-    renderHomelab(status, true);
-  } catch {
-    const cached = liveCache.homelab;
-    if (cached?.status && Date.now() - cached.savedAt < 10 * 60 * 1000) renderHomelab(cached.status, false);
-    else pill.hidden = true;
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+async function updateDevices() {
+  const sources = statusSources();
+  const urls = sources.map((source) => source.url);
+  const container = $("devices");
+  container.hidden = !urls.length;
+  if (!urls.length) return;
+  const cache = liveCache.devices?.status || {};
+  const results = await Promise.allSettled(urls.map(fetchDeviceStatus));
+  const next = { ...cache };
+  const views = urls.map((url, i) => {
+    if (results[i].status === "fulfilled") {
+      next[url] = { status: results[i].value, seenAt: Date.now() };
+      return { status: results[i].value, live: true, label: sources[i].name };
+    }
+    return { status: cache[url]?.status || null, live: false, seenAt: cache[url]?.seenAt || null, label: sources[i].name };
+  });
+  saveLiveCacheEntry("devices", { status: next });
+  container.replaceChildren(...views.map((view, i) => renderDevice(view, i)));
 }
 
 function formatUptime(seconds) {
   if (!Number.isFinite(seconds)) return "";
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
-  return days ? `Up ${days}d ${hours}h` : `Up ${hours || 1}h`;
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days) return `Up ${days}d ${hours}h`;
+  return hours ? `Up ${hours}h ${minutes}m` : `Up ${minutes}m`;
 }
 
-function renderHomelab(status, live) {
-  // Prefer the headless lab laptop; fall back to the machine serving the feed.
-  const lab = status.lab;
-  const host = lab || status.host || {};
-  const name = lab ? lab.name || "Home lab" : host.hostname;
-  let parts;
-  let state = "";
-  if (lab && !lab.online) {
-    const seen = lab.last_seen ? ` · last seen ${formatTime(new Date(lab.last_seen))}` : "";
-    parts = [name, `Offline${seen}`];
-    state = " down";
-  } else {
-    const battery = host.battery;
-    const onBattery = battery && !battery.plugged_in;
-    parts = [
-      name,
-      `CPU ${Math.round(host.cpu_percent ?? 0)}%`,
-      `RAM ${Math.round(host.memory_percent ?? 0)}%`,
-      lab ? formatUptime(host.uptime_seconds) : "",
-      onBattery ? `On battery ${Math.round(battery.percent)}%` : ""
-    ];
-    if (!lab) {
-      const nodes = status.tailscale || [];
-      if (nodes.length) parts.push(`Tailscale ${nodes.filter((n) => n.online).length}/${nodes.length}`);
-    }
-    const hot = (host.cpu_percent ?? 0) >= 90 || (host.memory_percent ?? 0) >= 90 || (host.disk_percent ?? 0) >= 95;
-    const servicesDown = lab && Object.values(lab.services || {}).some((s) => s && s !== "Running");
-    if (hot || onBattery || servicesDown) state = " warn";
+function formatGb(value) {
+  return Number.isFinite(value) ? (value >= 10 ? value.toFixed(0) : value.toFixed(1)) : "--";
+}
+
+function formatRate(mbps) {
+  if (!Number.isFinite(mbps)) return "--";
+  return mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1);
+}
+
+function deviceStat(label, percent, detail) {
+  const cell = document.createElement("div");
+  cell.className = "device-stat";
+  const value = Number.isFinite(percent) ? Math.round(percent) : null;
+  cell.innerHTML = `<span class="metric-label"></span><strong></strong><span class="meter"><span></span></span><small></small>`;
+  cell.querySelector(".metric-label").textContent = label;
+  cell.querySelector("strong").textContent = value === null ? "--" : `${value}%`;
+  const bar = cell.querySelector(".meter span");
+  bar.style.width = `${value ?? 0}%`;
+  if (value !== null && value >= 90) bar.classList.add("hot");
+  cell.querySelector("small").textContent = detail || "";
+  return cell;
+}
+
+function deviceLine(label, text) {
+  const line = document.createElement("p");
+  line.className = "device-line";
+  line.innerHTML = `<span class="metric-label"></span><span></span>`;
+  line.querySelector(".metric-label").textContent = label;
+  line.lastChild.textContent = text;
+  return line;
+}
+
+function renderDevice({ status, live, seenAt, label }, index) {
+  const card = document.createElement("article");
+  card.className = "device-card glass";
+  const header = document.createElement("header");
+  header.innerHTML = `<span class="pill-dot"></span><h3></h3><span class="device-uptime"></span>`;
+  header.querySelector("h3").textContent = label || status?.name || status?.hostname || `Computer ${index + 1}`;
+  card.append(header);
+
+  if (!live || !status) {
+    card.classList.add("offline");
+    header.querySelector(".pill-dot").classList.add("down");
+    const seen = seenAt ? `Last seen ${formatTime(new Date(seenAt))}` : "Not reporting";
+    header.querySelector(".device-uptime").textContent = "Offline";
+    const note = document.createElement("p");
+    note.className = "device-offline";
+    note.textContent = `${seen}. The other computers keep reporting on their own.`;
+    card.append(note);
+    return card;
   }
-  $("homelabDot").className = `pill-dot${!live ? " down" : state}`;
-  setText("homelabLabel", parts.filter(Boolean).join(" · "));
-  $("homelabPill").hidden = false;
+
+  header.querySelector(".device-uptime").textContent = formatUptime(status.uptime_seconds);
+  const memory = status.memory || {};
+  const stats = document.createElement("div");
+  stats.className = "device-stats";
+  stats.append(
+    deviceStat("CPU", status.cpu_percent),
+    deviceStat("GPU", status.gpu_percent),
+    deviceStat("RAM", memory.percent, `${formatGb(memory.used_gb)} / ${formatGb(memory.total_gb)} GB`)
+  );
+  card.append(stats);
+
+  const net = status.network || {};
+  const netParts = net.internet
+    ? [`${net.latency_ms} ms`, net.connection ? `${net.connection}${Number.isFinite(net.wifi_signal) ? ` ${net.wifi_signal}%` : ""}` : "", `↓ ${formatRate(net.down_mbps)}  ↑ ${formatRate(net.up_mbps)} Mbps`]
+    : ["No internet", net.connection || ""];
+  card.append(deviceLine("Internet", netParts.filter(Boolean).join(" · ")));
+
+  const power = status.power || {};
+  const onBattery = power.has_battery && power.plugged_in === false;
+  const powerText = !power.has_battery
+    ? "Plugged in · no battery"
+    : `${power.plugged_in ? (power.charging ? "Plugged in · charging" : "Plugged in") : "On battery"} · ${power.battery_percent}%`;
+  card.append(deviceLine("Power", powerText));
+
+  const hot = [status.cpu_percent, status.gpu_percent, memory.percent].some((v) => Number.isFinite(v) && v >= 90);
+  if (onBattery || hot || !net.internet) header.querySelector(".pill-dot").classList.add("warn");
+  return card;
 }
 
 /* Fit the 1920x1080 canvas; Silk shows a smaller visual viewport than it lays out. */
@@ -514,10 +613,10 @@ updateClock();
 updateScene();
 drift();
 updateWeather().catch(() => restoreCachedWeather());
-updateHomelab();
+updateDevices();
 scheduleRefresh();
 setInterval(updateClock, 1000);
-setInterval(updateHomelab, HOMELAB_REFRESH_MS);
+setInterval(updateDevices, DEVICE_REFRESH_MS);
 setInterval(drift, DRIFT_INTERVAL_MS);
 setTimeout(() => checkForUpdate().catch(() => {}), 15 * 1000);
 setInterval(() => checkForUpdate().catch(() => {}), UPDATE_CHECK_INTERVAL_MS);
