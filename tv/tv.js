@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "4";
+const BUILD_VERSION = "5";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -487,6 +487,12 @@ function formatRate(mbps) {
   return mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1);
 }
 
+// Negotiated adapter link rate (Wi-Fi PHY rate or Ethernet speed), not a measured internet speed.
+function formatLinkSpeed(mbps) {
+  if (!Number.isFinite(mbps) || mbps <= 0) return "";
+  return mbps >= 1000 ? `${(mbps / 1000).toFixed(mbps % 1000 ? 1 : 0)} Gbps link` : `${Math.round(mbps)} Mbps link`;
+}
+
 function deviceStat(label, percent, detail) {
   const cell = document.createElement("div");
   cell.className = "device-stat";
@@ -542,10 +548,13 @@ function renderDevice({ status, live, seenAt, label }, index) {
   card.append(stats);
 
   const net = status.network || {};
+  const connection = net.connection ? `${net.connection}${Number.isFinite(net.wifi_signal) ? ` ${net.wifi_signal}%` : ""}` : "";
   const netParts = net.internet
-    ? [`${net.latency_ms} ms`, net.connection ? `${net.connection}${Number.isFinite(net.wifi_signal) ? ` ${net.wifi_signal}%` : ""}` : "", `↓ ${formatRate(net.down_mbps)}  ↑ ${formatRate(net.up_mbps)} Mbps`]
-    : ["No internet", net.connection || ""];
+    ? [`${net.latency_ms} ms`, connection, formatLinkSpeed(net.link_mbps)]
+    : ["No internet", connection, formatLinkSpeed(net.link_mbps)];
   card.append(deviceLine("Internet", netParts.filter(Boolean).join(" · ")));
+  // Live usage right now (not connection speed), so an idle computer reads near zero.
+  card.append(deviceLine("Traffic", `↓ ${formatRate(net.down_mbps)}  ↑ ${formatRate(net.up_mbps)} Mbps now`));
 
   const power = status.power || {};
   const onBattery = power.has_battery && power.plugged_in === false;
