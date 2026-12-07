@@ -681,3 +681,4 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .ops-dock .device-op { padding: 6px; }
 .ops-dock .device-op .metric-label { font-size: 10px; }
 .ops-dock .device-op strong { font-size: 14px; }
+.ops-dock .device-stat small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
