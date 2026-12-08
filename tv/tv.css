@@ -716,3 +716,6 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
   .project-card .publisher-count-viewport .count-pane.is-exiting { transition: none; transform: none; }
   .count-pane.is-front .publisher-count-day.is-today { animation: none; }
 }
+
+/* Expand the remaining live computer card instead of reserving an offline slot. */
+.devices.single-device { grid-template-columns: minmax(0, 1fr); }

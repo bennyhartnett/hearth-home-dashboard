@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "25";
+const BUILD_VERSION = "26";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -558,7 +558,7 @@ function dayTile(daily, i) {
 
 /* Computer status cards ------------------------------------------------
    Each URL is one computer's status agent, mapped onto the TV by that computer's own adb reverse,
-   so every card loads (or shows offline) independently of the others. */
+   so each computer appears only while its own agent is reporting. */
 // "Name=http://127.0.0.1:8791/,Home lab=http://127.0.0.1:8792/" (the name is optional; it labels a card
 // for a computer that is off and has never reported).
 function statusSources() {
@@ -584,12 +584,18 @@ async function fetchDeviceStatus(url) {
   }
 }
 
+function visibleDeviceEntries(views) {
+  return views.flatMap((view, index) => view.live && view.status ? [{ view, index }] : []);
+}
+
 async function updateDevices() {
   const sources = statusSources();
   const urls = sources.map((source) => source.url);
   const container = $("devices");
-  container.hidden = !urls.length;
   if (!urls.length) {
+    container.hidden = true;
+    container.replaceChildren();
+    container.classList.remove("single-device");
     $("tvCard").hidden = true;
     $("aiCard").hidden = true;
     renderPublisher([]);
@@ -612,7 +618,10 @@ async function updateDevices() {
   });
   saveLiveCacheEntry("devices", { status: next });
   lastViews = views;
-  container.replaceChildren(...views.map((view, i) => renderDevice(view, i)));
+  const visible = visibleDeviceEntries(views);
+  container.hidden = visible.length === 0;
+  container.classList.toggle("single-device", visible.length === 1);
+  container.replaceChildren(...visible.map(({ view, index }) => renderDevice(view, index)));
   renderTv(views);
   renderAi(views);
   renderPublisher(views);
@@ -1183,10 +1192,20 @@ function armDetailIdle() {
 }
 
 function stepDetail(delta) {
+  if (detailState.kind === "device") {
+    const visible = visibleDeviceEntries(lastViews);
+    const position = visible.findIndex(({ index }) => index === detailState.index);
+    if (position < 0) return closeDetail();
+    const next = visible[position + delta];
+    if (next) {
+      detailState.index = next.index;
+      renderDetail();
+    }
+    return;
+  }
   const counts = {
     hours: lastWeatherData?.hourly?.time?.length || 0,
     day: lastWeatherData?.daily?.time?.length || 0,
-    device: lastViews.length,
     ai: 1
   };
   const count = counts[detailState.kind];
@@ -1339,7 +1358,7 @@ function seriesStats(values) {
 
 function detailDevice() {
   const view = lastViews[detailState.index];
-  if (!view) return null;
+  if (!view?.live || !view.status) return null;
   const card = renderDevice(view, detailState.index);
   card.removeAttribute("data-nav");
   card.classList.remove("glass");
@@ -1369,7 +1388,7 @@ function detailDevice() {
   return {
     title,
     sub: view.live ? `Reporting live · ${status?.hostname || ""}`.replace(/ · $/, "") : "Offline",
-    hint: lastViews.length > 1 ? "◀ ▶ other computers   ·   OK or Back to close" : "OK or Back to close",
+    hint: visibleDeviceEntries(lastViews).length > 1 ? "◀ ▶ other computers   ·   OK or Back to close" : "OK or Back to close",
     body: [grid]
   };
 }
