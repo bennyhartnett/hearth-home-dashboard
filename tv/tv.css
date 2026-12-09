@@ -723,9 +723,25 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 /* Keep the newspaper and live computers together above the forecast. */
 .ops-dock { grid-template-columns: minmax(0, 390px) minmax(0, 1fr); }
 .ops-dock .devices { grid-column: 2; grid-row: 2; min-width: 0; }
-.ops-dock .ai-card { grid-column: 2; grid-row: 1; justify-self: end; width: min(100%, 410px); box-sizing: border-box; }
+.ops-dock .ai-card { grid-column: 1 / -1; grid-row: 1; justify-self: start; width: min(100%, 410px); box-sizing: border-box; }
 .ops-dock .publisher-card { grid-column: 1; grid-row: 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 9px; padding: 13px 15px; }
 .ops-dock .publisher-masthead { font-size: 34px; margin: 0; }
-.ops-dock .publisher-count-viewport { grid-column: 1 !important; grid-row: 2; height: 108px; }
+.ops-dock .publisher-count-viewport { grid-column: 1 !important; grid-row: 2; height: 124px; }
 .ops-dock .publisher-counts { gap: 4px; }
 .ops-dock .publisher-count-day { padding-inline: 2px; }
+
+/* Give longer weekly ranges and month labels room without widening the dock. */
+.ops-dock .publisher-count-viewport .count-pane { inset: 3px 0; padding: 0; }
+.ops-dock .publisher-count-caption { white-space: normal; line-height: 1.15; }
+.ops-dock .publisher-count-day { grid-template-rows: 12px 25px minmax(28px, auto); padding: 4px 2px; }
+.ops-dock .publisher-count-day time { min-width: 0; white-space: normal; line-height: 1.05; font-size: 13px; overflow-wrap: anywhere; }
+.ops-dock .publisher-today-marker { font-size: 9px; letter-spacing: 0; }
+.ops-dock .publisher-counts[data-period="monthly"] .publisher-count-day { grid-template-rows: 19px 25px minmax(28px, auto); }
+.ops-dock .publisher-counts[data-period="monthly"] .publisher-today-marker { font-size: 8px; line-height: 1.05; white-space: normal; }
+.ops-dock .publisher-count-day strong { font-size: 21px; }
+.ops-dock .publisher-count-viewport .count-pane.is-next { transform: translateY(2px); }
+.ops-dock .publisher-count-viewport .count-pane.is-exiting { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .ops-dock .publisher-count-viewport .count-pane.is-next,
+  .ops-dock .publisher-count-viewport .count-pane.is-exiting { transform: none; }
+}
