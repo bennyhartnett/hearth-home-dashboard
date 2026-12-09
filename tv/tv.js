@@ -618,7 +618,11 @@ async function updateDevices() {
   });
   saveLiveCacheEntry("devices", { status: next });
   lastViews = views;
-  const visible = visibleDeviceEntries(views);
+  const isDellRugged = ({ view }) => String(view.label || view.status?.name || "")
+    .toLowerCase().replace(/[^a-z]/g, "") === "dellrugged";
+  // Preserve source indices for device detail navigation while placing Dell by the publisher.
+  const visible = visibleDeviceEntries(views)
+    .sort((a, b) => Number(isDellRugged(b)) - Number(isDellRugged(a)));
   container.hidden = visible.length === 0;
   container.classList.toggle("single-device", visible.length === 1);
   container.replaceChildren(...visible.map(({ view, index }) => renderDevice(view, index)));
