@@ -719,3 +719,13 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 
 /* Expand the remaining live computer card instead of reserving an offline slot. */
 .devices.single-device { grid-template-columns: minmax(0, 1fr); }
+
+/* Keep the newspaper and live computers together above the forecast. */
+.ops-dock { grid-template-columns: minmax(0, 390px) minmax(0, 1fr); }
+.ops-dock .devices { grid-column: 2; grid-row: 2; min-width: 0; }
+.ops-dock .ai-card { grid-column: 2; grid-row: 1; justify-self: end; width: min(100%, 410px); box-sizing: border-box; }
+.ops-dock .publisher-card { grid-column: 1; grid-row: 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 9px; padding: 13px 15px; }
+.ops-dock .publisher-masthead { font-size: 34px; margin: 0; }
+.ops-dock .publisher-count-viewport { grid-column: 1 !important; grid-row: 2; height: 108px; }
+.ops-dock .publisher-counts { gap: 4px; }
+.ops-dock .publisher-count-day { padding-inline: 2px; }
