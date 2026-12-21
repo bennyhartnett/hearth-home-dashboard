@@ -75,7 +75,7 @@ connectedRoutes.forEach(([, pathData]) => {
   assert(new Set(points.map((point) => point.join(","))).size === points.length, "Connected car routes must not double back through a previously visited road node.");
 });
 assert(mapCars.includes('class="map-home-marker"'), "Map must use a home icon at the address.");
-assert(!mapCars.includes("HOME"), "Map overlay must not show address text.");
+assert(!/<text\b/.test(mapCars), "Map overlay must not show any text, such as an address.");
 assert(!styles.includes(".map-panel::after"), "Map must not show a corner label or credit.");
 assert(index.includes("OpenStreetMap contributors"), "OpenStreetMap attribution must remain available in Settings.");
 assert(app.includes("VDOT_TRAFFIC_TOKEN_URL"), "Map must load current VDOT traffic data.");
