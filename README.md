@@ -44,13 +44,17 @@ Those settings are stored in the display browser's local storage, not in this pu
 
 Use the Permissions button to request browser-level kiosk permissions for this page. Android or Fully Kiosk may still require app-level permission settings outside this static page.
 
-For kiosk setup over ADB, the same device-only settings can be saved by opening a one-time URL with query parameters:
+For kiosk setup over ADB, the same device-only settings can be saved by opening a one-time URL. Put the settings after `#` rather than `?`: browsers never send the fragment to the server, so private values stay out of the host's request logs (`?` query links still work):
 
 ```text
-https://YOUR_USER.github.io/YOUR_REPO/?saveLocalSettings=1&locationLabel=Home&fallbackLat=LATITUDE&fallbackLon=LONGITUDE
+https://YOUR_USER.github.io/YOUR_REPO/#saveLocalSettings=1&locationLabel=Home&fallbackLat=LATITUDE&fallbackLon=LONGITUDE&mapCenter=LATITUDE,LONGITUDE&destinations=DESTINATIONS
 ```
 
-The page saves the allowed settings locally, then strips those parameters from the address bar. Use real coordinates only on the private display device, not in commits.
+- `mapCenter` is the center of the bundled map image, used to sample live VDOT traffic. Without it, the cars still animate from the demand model.
+- `destinations` lists the drive-time cards as URL-encoded `Name|lat|lon|via` entries separated by `;`. `via` is optional: `oldDominion`, `us50` or `dulles` routes the estimate through public toll-free waypoints.
+- `scripts/render_map_options.py` reads the same center from the `HEARTH_MAP_CENTER="lat,lon"` environment variable.
+
+The page saves the allowed settings locally, then strips them from the address bar. Use real coordinates and destinations only on the private display device, never in commits; `scripts/smoke.js` fails if precise coordinates appear in `app.js`. Reset in Settings clears them too.
 
 ## Rate-Limit Budget
 
