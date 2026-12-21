@@ -305,7 +305,7 @@ def render_map(
         draw.ellipse((center_x - 7, center_y - 7, center_x + 7, center_y + 7), fill=style["pin_fg"])
 
         label_font = load_font(33, bold=True)
-        label = "923 N DANIEL"
+        label = "HOME"
         box = draw.textbbox((0, 0), label, font=label_font)
         label_width = box[2] - box[0]
         label_height = box[3] - box[1]
