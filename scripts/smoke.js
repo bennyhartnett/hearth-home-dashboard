@@ -76,6 +76,10 @@ connectedRoutes.forEach(([, pathData]) => {
 });
 assert(mapCars.includes('class="map-home-marker"'), "Map must use a home icon at the address.");
 assert(!/<text\b/.test(mapCars), "Map overlay must not show any text, such as an address.");
+assert(!/\bconst DESTINATIONS = \[/.test(app), "Drive destinations must come from device settings, not app.js.");
+assert(!/(?<![\d.])-?\d{1,3}\.\d{6,}/.test(app), "app.js must not contain precise coordinates; keep them in device settings.");
+assert(!/^CENTER_LAT = -?\d/m.test(read("scripts/render_map_options.py")), "The map render script must read its center from HEARTH_MAP_CENTER.");
+assert(app.includes("mapCenter") && app.includes("driveDestinations"), "Map center and drive destinations must be device settings.");
 assert(!styles.includes(".map-panel::after"), "Map must not show a corner label or credit.");
 assert(index.includes("OpenStreetMap contributors"), "OpenStreetMap attribution must remain available in Settings.");
 assert(app.includes("VDOT_TRAFFIC_TOKEN_URL"), "Map must load current VDOT traffic data.");

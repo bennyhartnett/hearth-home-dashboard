@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import random
 import urllib.parse
 import urllib.request
@@ -11,8 +12,18 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / "map-options"
-CENTER_LAT = 38.8838248
-CENTER_LON = -77.0904684
+
+def _map_center():
+    """Read the map center from HEARTH_MAP_CENTER="lat,lon" (kept out of the repo)."""
+    raw = os.environ.get("HEARTH_MAP_CENTER", "")
+    try:
+        lat, lon = (float(part) for part in raw.split(","))
+    except ValueError:
+        raise SystemExit('Set HEARTH_MAP_CENTER="lat,lon" to the map center before rendering.')
+    return lat, lon
+
+
+CENTER_LAT, CENTER_LON = _map_center()
 WIDTH = 2400
 HEIGHT = 800
 
