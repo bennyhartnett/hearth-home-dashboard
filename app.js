@@ -37,23 +37,36 @@ const DULLES_TOLL_FREE_VIA = [
 ];
 const TOLL_ROAD_PATTERN = /\b(?:Dulles Toll Road|Express Lanes|Custis Memorial Parkway)\b/i;
 
-const DESTINATIONS = [
-  { name: "Hartnett House @ McLean", lat: 0, lon: 0, tollFreeVia: OLD_DOMINION_TOLL_FREE_VIA },
-  { name: "Buckman Bungalow @ McLean", lat: 0, lon: 0, tollFreeVia: OLD_DOMINION_TOLL_FREE_VIA },
-  { name: "Petro Palace @ McLean", lat: 0, lon: 0, tollFreeVia: OLD_DOMINION_TOLL_FREE_VIA },
-  { name: "Landon Land @ Ballston", lat: 0, lon: 0 },
-  { name: "WC Smith @ Navy Yard", lat: 0, lon: 0 },
-  { name: "DCA Airport", lat: 0, lon: 0 },
-  { name: "Dulles Airport", lat: 0, lon: 0, tollFreeVia: DULLES_TOLL_FREE_VIA },
-  { name: "Mountain House @ Luray", lat: 0, lon: 0, tollFreeVia: US_50_NUTLEY_TOLL_FREE_VIA }
-];
+// Drive destinations are a device-only setting (never committed): entries of
+// "Name|lat|lon|via" separated by ";" or new lines. via is optional and names
+// one of these public toll-free waypoint sets.
+const TOLL_FREE_VIA_BY_KEY = Object.freeze({
+  oldDominion: OLD_DOMINION_TOLL_FREE_VIA,
+  us50: US_50_NUTLEY_TOLL_FREE_VIA,
+  dulles: DULLES_TOLL_FREE_VIA
+});
+
+function driveDestinations() {
+  return String(settings.destinations || "")
+    .split(/[;\n]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [name, lat, lon, via] = entry.split("|").map((part) => part.trim());
+      const destination = { name, lat: Number(lat), lon: Number(lon) };
+      if (!name || !Number.isFinite(destination.lat) || !Number.isFinite(destination.lon)) return null;
+      if (via && TOLL_FREE_VIA_BY_KEY[via]) destination.tollFreeVia = TOLL_FREE_VIA_BY_KEY[via];
+      return destination;
+    })
+    .filter(Boolean);
+}
 
 const CLARENDON_STATION_CODE = "K02";
 const RESTAURANT_RADIUS_MILES = 1.5;
 const RESTAURANT_RADIUS_METERS = Math.round(RESTAURANT_RADIUS_MILES * 1609.344);
 const STORAGE_KEY = "custom-display-settings-v1";
 const LIVE_CACHE_KEY = "custom-display-live-cache-v1";
-const BUILD_VERSION = "88";
+const BUILD_VERSION = "89";
 const LEGACY_KEY_PREFIX = ["hea", "rth-dashboard-"].join("");
 const LEGACY_STORAGE_KEYS = Object.freeze({
   settings: `${LEGACY_KEY_PREFIX}settings-v2`,
@@ -68,13 +81,6 @@ const BIRD_ARLINGTON_SCOOTERS_URL = "https://mds.bird.co/gbfs/arlingtonco/free_b
 const UPDATE_CHECK_INTERVAL_MS = 60 * 1000;
 const ROUTE_DETAILS_AUTO_CLOSE_MS = 60 * 1000;
 const HERO_PHOTO_CYCLE_MS = 5 * 60 * 1000;
-const MAP_TRAFFIC_CENTER = Object.freeze({ lat: 0, lon: 0 });
-const MAP_TRAFFIC_BOUNDS = Object.freeze({
-  south: MAP_TRAFFIC_CENTER.lat - 0.0032,
-  north: MAP_TRAFFIC_CENTER.lat + 0.0032,
-  west: MAP_TRAFFIC_CENTER.lon - 0.0105,
-  east: MAP_TRAFFIC_CENTER.lon + 0.0105
-});
 const VDOT_TRAFFIC_TOKEN_URL = "https://511.vdot.virginia.gov/services/511/map/inrix/token";
 const VDOT_TRAFFIC_LAYER_URL = "https://511.vdot.virginia.gov/services/511/map/layers/road";
 const MAP_TRAFFIC_REFRESH_INTERVAL_MS = 2 * 60 * 1000;
@@ -177,7 +183,9 @@ const DEFAULT_SETTINGS = {
   wmataKey: "",
   fallbackLat: "",
   fallbackLon: "",
-  photoUrl: ""
+  photoUrl: "",
+  mapCenter: "",
+  destinations: ""
 };
 
 migrateLegacyLocalStorage();
@@ -284,7 +292,12 @@ function sleep(ms) {
 }
 
 function applySettingsFromUrl() {
-  const params = new URLSearchParams(window.location.search);
+  // Prefer the #fragment: browsers never send it to the server, so private
+  // values like coordinates stay out of the host's request logs.
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const queryParams = new URLSearchParams(window.location.search);
+  const fromHash = hashParams.get("saveLocalSettings") === "1";
+  const params = fromHash ? hashParams : queryParams;
   if (params.get("saveLocalSettings") !== "1") return;
 
   const nextSettings = { ...settings };
@@ -296,7 +309,9 @@ function applySettingsFromUrl() {
     "fallbackLat",
     "fallbackLon",
     "wmataKey",
-    "photoUrl"
+    "photoUrl",
+    "mapCenter",
+    "destinations"
   ];
 
   allowedKeys.forEach((key) => {
@@ -307,8 +322,9 @@ function applySettingsFromUrl() {
   params.delete("saveLocalSettings");
   allowedKeys.forEach((key) => params.delete(key));
 
-  const cleanQuery = params.toString();
-  const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+  const cleanQuery = queryParams.toString();
+  const cleanHash = fromHash ? hashParams.toString() : window.location.hash.replace(/^#/, "");
+  const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${cleanHash ? `#${cleanHash}` : ""}`;
   window.history.replaceState(null, "", cleanUrl);
 }
 
@@ -911,6 +927,31 @@ function wireMapInversion() {
   });
 }
 
+// The bundled map's center is a device-only setting ("lat,lon"), never committed.
+function mapTrafficCenter() {
+  const text = String(settings.mapCenter || "").trim();
+  if (!text) return null;
+  const [lat, lon] = text.split(",").map((part) => Number(part.trim()));
+  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+}
+
+function mapTrafficBounds() {
+  const center = mapTrafficCenter();
+  if (!center) throw new Error("Map center is not configured on this display.");
+  return {
+    south: center.lat - 0.0032,
+    north: center.lat + 0.0032,
+    west: center.lon - 0.0105,
+    east: center.lon + 0.0105
+  };
+}
+
+function mapCenterTrafficTile() {
+  const center = mapTrafficCenter();
+  if (!center) throw new Error("Map center is not configured on this display.");
+  return mapTrafficTile(center.lat, center.lon, MAP_TRAFFIC_TILE_ZOOM);
+}
+
 function mapTrafficTile(lat, lon, zoom) {
   const scale = 2 ** zoom;
   const xFloat = ((lon + 180) / 360) * scale;
@@ -988,7 +1029,7 @@ async function getVdotTrafficToken() {
   return value;
 }
 
-async function trafficTileUrl(tile = mapTrafficTile(MAP_TRAFFIC_CENTER.lat, MAP_TRAFFIC_CENTER.lon, MAP_TRAFFIC_TILE_ZOOM)) {
+async function trafficTileUrl(tile = mapCenterTrafficTile()) {
   const [config, token] = await Promise.all([getVdotTrafficLayerConfig(), getVdotTrafficToken()]);
   const url = new URL(tile.quadKey, config.dataPath);
   const parameters = new URLSearchParams(config.parameters);
@@ -1002,7 +1043,7 @@ async function trafficTileUrl(tile = mapTrafficTile(MAP_TRAFFIC_CENTER.lat, MAP_
   return url.toString();
 }
 
-async function trafficTilePixels(tile = mapTrafficTile(MAP_TRAFFIC_CENTER.lat, MAP_TRAFFIC_CENTER.lon, MAP_TRAFFIC_TILE_ZOOM)) {
+async function trafficTilePixels(tile = mapCenterTrafficTile()) {
   const response = await fetch(await trafficTileUrl(tile), { cache: "no-store" });
   if (!response.ok) throw new Error(`VDOT traffic tile ${response.status}`);
   const blob = await response.blob();
@@ -1086,8 +1127,9 @@ function analyzeTrafficPixels(pixels) {
 }
 
 function mapPointTrafficTile(x, y) {
-  const longitude = MAP_TRAFFIC_BOUNDS.west + (x / 2400) * (MAP_TRAFFIC_BOUNDS.east - MAP_TRAFFIC_BOUNDS.west);
-  const latitude = MAP_TRAFFIC_BOUNDS.north - (y / 800) * (MAP_TRAFFIC_BOUNDS.north - MAP_TRAFFIC_BOUNDS.south);
+  const bounds = mapTrafficBounds();
+  const longitude = bounds.west + (x / 2400) * (bounds.east - bounds.west);
+  const latitude = bounds.north - (y / 800) * (bounds.north - bounds.south);
   return mapTrafficTile(latitude, longitude, MAP_TRAFFIC_TILE_ZOOM);
 }
 
@@ -1537,6 +1579,8 @@ function startMapCarAnimation() {
 }
 
 async function updateMapTraffic() {
+  // Without a configured center the cars keep running on the demand model alone.
+  if (!mapTrafficCenter()) return;
   try {
     const state = analyzeTrafficPixels(await trafficTilePixels());
     const routeData = await currentTrafficRouteStates();
@@ -1926,8 +1970,13 @@ async function fetchTollFreeRoute(location, destination) {
 }
 
 async function updateDriveTimes(location) {
+  const destinations = driveDestinations();
+  if (!destinations.length) {
+    setEmpty("driveList", "Add drive destinations in device settings.");
+    return;
+  }
   const rows = [];
-  for (const destination of DESTINATIONS) {
+  for (const destination of destinations) {
     if (rows.length) await sleep(OSRM_REQUEST_SPACING_MS);
     const route = await fetchTollFreeRoute(location, destination);
     rows.push({
