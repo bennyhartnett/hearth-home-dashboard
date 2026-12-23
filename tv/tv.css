@@ -745,3 +745,16 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
   .ops-dock .publisher-count-viewport .count-pane.is-next,
   .ops-dock .publisher-count-viewport .count-pane.is-exiting { transform: none; }
 }
+
+/* 3D print, beside the AI card; it takes the whole row when there is no AI card. Hidden unless printing. */
+.ops-dock .print-card { grid-column: 2; grid-row: 1; margin-left: 20px; padding: 14px 18px; font-size: 17px; }
+.ops-dock .ai-card[hidden] ~ .print-card { grid-column: 1 / -1; margin-left: 0; }
+.ops-dock .print-card h3 { font-size: 25px; font-weight: 600; }
+.ops-dock .print-file { font-size: 17px; }
+.ops-dock .print-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.detail-print { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+.detail-print-photo img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
+.detail-print-photo[hidden] + .detail-print-facts { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.detail-print-facts { display: grid; gap: 10px; }
+.detail-print .detail-fact { padding: 9px 18px; gap: 2px; }
+.detail-print .detail-fact strong { font-size: 27px; }

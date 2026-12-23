@@ -128,12 +128,40 @@
       chronological: true, todayMarker: true, period: publisherPeriod
     });
   }
+  // 3D print: the card appears only while a print is active. Tapping its picture opens a larger live view.
+  let print = null;
+  const printCard = root.querySelector("[data-print-card]");
+  const printView = document.getElementById("printView");
+  const printViewPhoto = printView.querySelector(".print-view-photo");
+  let printViewTimer = null;
+  let printViewClose = null;
+  function renderPrintView() {
+    if (!print || !print.photoUrl) return printView.close();
+    PrinterStatus.photo(printViewPhoto, print);
+    const [[, left], , [, layer]] = PrinterStatus.facts(print);
+    printView.querySelector("p").textContent = [PrinterStatus.title(print), PrinterStatus.percent(print) + "%", left + " left", "Layer " + layer].join(" · ");
+  }
+  printCard.addEventListener("click", (event) => {
+    if (!event.target.closest(".print-photo") || printView.open) return;
+    printView.showModal();
+    renderPrintView();
+    printViewTimer = setInterval(renderPrintView, 5000);
+    printViewClose = setTimeout(() => printView.close(), 120000);
+  });
+  printView.addEventListener("click", () => printView.close());
+  printView.addEventListener("close", () => {
+    clearInterval(printViewTimer);
+    clearTimeout(printViewClose);
+  });
   let inFlight = false;
   async function refresh() {
     if (inFlight) return;
     inFlight = true;
     try {
       const data = await Promise.all(configured.map(read));
+      print = PrinterStatus.latest(configured.map((p, i) => ({ status: data[i], url: "http://127.0.0.1:" + p + "/" })));
+      PrinterStatus.render(printCard, print);
+      document.body.classList.toggle("printing", !!print);
       const report = TysonsStatus.latest(data);
       TysonsStatus.ingest(report);
       renderPublisherCounts();

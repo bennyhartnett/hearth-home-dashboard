@@ -16,6 +16,7 @@ The page is intentionally safe for a public repo:
 - Rotating overnight specialty-art pool from midnight through 4:59 AM, including night vision, thermal, radar, LiDAR, blueprint, miniature, noir, infrared, VHS, watercolor, and other treatments.
 - A clickable Swiss-modern black-and-white map of the home's neighborhood, rendered from real OpenStreetMap geometry, with connected edge-to-edge routes that honor one-way streets and roundabouts. Traffic density follows a separate weekday/weekend demand model, while per-road speed and blue/yellow/red congestion states follow VDOT 511 and require two consecutive readings before changing. Single-color car silhouettes occupy directional lane offsets, enter or leave only beyond the frame, and use alternating intersection right-of-way phases. Clicking the map inverts its black-and-white base without recoloring the cars or home icon.
 - Toll-free route estimates via OSRM, with clickable turn-by-turn route details.
+- The active 3D print, only while one is running: percent done, time left, finish time, layer, temperatures and a webcam picture that opens larger when tapped. It comes from the same local status agent as the computer cards (`printer` in `/api/status`, plus `/api/printer.jpg`), so no printer address, key or picture is stored in this repo or sent through it. The TV shows the same card, which opens with OK on the remote.
 - Nearby Capital Bikeshare stations via CityBikes.
 - Nearby Bird scooters via Arlington's public GBFS feed.
 - Metro and Open Nearby are hidden while those integrations are out of service.

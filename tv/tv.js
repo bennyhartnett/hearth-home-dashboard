@@ -3,7 +3,7 @@
  * public APIs, device-only settings saved through a one-time ?saveLocalSettings=1 URL, last good
  * data cached locally (no sample values), and an automatic reload when the build marker changes.
  */
-const BUILD_VERSION = "29";
+const BUILD_VERSION = "30";
 const STORAGE_KEY = "hearth-tv-settings-v1";
 const LIVE_CACHE_KEY = "hearth-tv-live-cache-v1";
 const MIN_REFRESH_MINUTES = 5;
@@ -600,6 +600,8 @@ async function updateDevices() {
     $("aiCard").hidden = true;
     renderPublisher([]);
     lastViews = [];
+    lastPrint = null;
+    PrinterStatus.render($("printCard"), null);
     navRefresh();
     return;
   }
@@ -629,6 +631,8 @@ async function updateDevices() {
   renderTv(views);
   renderAi(views);
   renderPublisher(views);
+  lastPrint = PrinterStatus.latest(views.map((view, i) => ({ status: view.live ? view.status : null, url: urls[i] })));
+  PrinterStatus.render($("printCard"), lastPrint);
   navRefresh();
 }
 
@@ -1071,7 +1075,7 @@ const NAV_DIRECTIONS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", Ar
 let navKey = "weather";
 let navIdleTimer = null;
 let navHintShown = false;
-let detailState = null; // { kind: "hours" | "day" | "device" | "ai", index }
+let detailState = null; // { kind: "hours" | "day" | "device" | "ai" | "print", index }
 let detailIdleTimer = null;
 let manualScene = null;
 let manualSceneTimer = null;
@@ -1146,6 +1150,7 @@ function navActivate(el = navElement()) {
   else if (kind === "day") openDetail("day", Number(index));
   else if (kind === "device") openDetail("device", Number(index));
   else if (kind === "ai") openDetail("ai", 0);
+  else if (kind === "print") openDetail("print", 0);
 }
 
 function showToast(text, ms = 4000) {
@@ -1210,7 +1215,8 @@ function stepDetail(delta) {
   const counts = {
     hours: lastWeatherData?.hourly?.time?.length || 0,
     day: lastWeatherData?.daily?.time?.length || 0,
-    ai: 1
+    ai: 1,
+    print: 1
   };
   const count = counts[detailState.kind];
   const next = Math.min(count - 1, Math.max(0, detailState.index + delta));
@@ -1220,7 +1226,7 @@ function stepDetail(delta) {
 }
 
 function renderDetail() {
-  const builders = { hours: detailHours, day: detailDay, device: detailDevice, ai: detailAi };
+  const builders = { hours: detailHours, day: detailDay, device: detailDevice, ai: detailAi, print: detailPrint };
   const out = builders[detailState.kind]();
   if (!out) {
     closeDetail();
@@ -1434,6 +1440,19 @@ function detailAi() {
   };
 }
 
+/* 3D print: a large webcam picture. The photo holder is kept between refreshes so the picture never blinks. */
+let lastPrint = null;
+const printPhoto = element("div", "detail-print-photo");
+function detailPrint() {
+  if (!lastPrint) return null;
+  PrinterStatus.photo(printPhoto, lastPrint);
+  const facts = element("div", "detail-print-facts");
+  facts.append(fact("Done", `${PrinterStatus.percent(lastPrint)}%`), ...PrinterStatus.facts(lastPrint).map(([label, value]) => fact(label, value)));
+  const grid = element("div", "detail-print");
+  grid.append(printPhoto, facts);
+  return { title: "3D Print", sub: `${lastPrint.state} · ${PrinterStatus.title(lastPrint)}`, hint: "OK or Back to close", body: [grid] };
+}
+
 /* Input ---------------------------------------------------------------- */
 function handleBack() {
   if (!detailState) return false;
@@ -1507,6 +1526,7 @@ updateDevices();
 scheduleRefresh();
 setInterval(updateClock, 1000);
 setInterval(updateDevices, DEVICE_REFRESH_MS);
+setInterval(() => { if (detailState?.kind === "print" && lastPrint) PrinterStatus.photo(printPhoto, lastPrint); }, 5000);
 setInterval(drift, DRIFT_INTERVAL_MS);
 setInterval(() => {
   publisherPeriod = TysonsStatus.nextPeriod(publisherPeriod);
