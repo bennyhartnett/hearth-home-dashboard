@@ -758,3 +758,16 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .detail-print-facts { display: grid; gap: 10px; }
 .detail-print .detail-fact { padding: 9px 18px; gap: 2px; }
 .detail-print .detail-fact strong { font-size: 27px; }
+
+/* The trash reminder sits in unused space above the unchanged weather card.
+   Match the 424px temperature square; absolute positioning reserves no grid space. */
+.weather-card { position: relative; }
+.weather-trash-banner {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 424px;
+  justify-content: center;
+  z-index: 1;
+}

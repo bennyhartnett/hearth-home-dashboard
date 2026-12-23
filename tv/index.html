@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="30">
+    <meta name="custom-display-build" content="31">
     <title>Home · TV</title>
     <link rel="stylesheet" href="../printer.css?v=30">
-    <link rel="stylesheet" href="tv.css?v=30">
+    <link rel="stylesheet" href="tv.css?v=31">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -23,9 +23,6 @@
           <h1 id="clock" data-nav="clock"><span class="clock-main">--:--</span><span class="clock-tail"></span></h1>
           <p id="dateLine" class="date-line"></p>
           <div class="status-pills">
-            <div id="trashPill" class="pill pill-warn glass" hidden>
-              <span class="pill-dot" aria-hidden="true"></span><span>Trash day tomorrow</span>
-            </div>
             <div id="networkPill" class="pill glass" hidden>
               <span class="pill-dot offline" aria-hidden="true"></span><span>Offline</span>
             </div>
@@ -71,6 +68,9 @@
         </section>
 
         <article class="weather-card glass" data-nav="weather">
+          <div id="trashPill" class="pill pill-warn glass weather-trash-banner" hidden>
+            <span class="pill-dot" aria-hidden="true"></span><span>Trash day tomorrow</span>
+          </div>
           <div id="skyScene" class="sky-scene night clear" aria-hidden="true">
             <div class="stars"></div>
             <div class="sun"></div>
@@ -125,6 +125,6 @@
     </div>
     <script src="../publisher.js?v=25"></script>
     <script src="../printer.js?v=30"></script>
-    <script src="tv.js?v=30"></script>
+    <script src="tv.js?v=31"></script>
   </body>
 </html>
