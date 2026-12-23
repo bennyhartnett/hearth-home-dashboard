@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#06100c">
-    <meta name="custom-display-build" content="32">
+    <meta name="custom-display-build" content="33">
     <title>Home · TV</title>
     <link rel="stylesheet" href="../printer.css?v=30">
-    <link rel="stylesheet" href="tv.css?v=32">
+    <link rel="stylesheet" href="tv.css?v=33">
   </head>
   <body>
     <!-- Fixed 1920x1080 canvas, scaled to the screen by fit() in tv.js -->
@@ -67,10 +67,11 @@
           </section>
         </section>
 
+        <div id="trashPill" class="pill pill-warn glass weather-trash-banner" hidden>
+          <span class="pill-dot" aria-hidden="true"></span><span>Trash day tomorrow</span>
+        </div>
+
         <article class="weather-card glass" data-nav="weather">
-          <div id="trashPill" class="pill pill-warn glass weather-trash-banner" hidden>
-            <span class="pill-dot" aria-hidden="true"></span><span>Trash day tomorrow</span>
-          </div>
           <div id="skyScene" class="sky-scene night clear" aria-hidden="true">
             <div class="stars"></div>
             <div class="sun"></div>
@@ -125,6 +126,6 @@
     </div>
     <script src="../publisher.js?v=25"></script>
     <script src="../printer.js?v=32"></script>
-    <script src="tv.js?v=32"></script>
+    <script src="tv.js?v=33"></script>
   </body>
 </html>

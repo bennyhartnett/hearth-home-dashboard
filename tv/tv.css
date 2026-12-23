@@ -76,7 +76,8 @@ body {
   position: absolute;
   inset: 64px 88px 56px;
   display: grid;
-  grid-template-columns: 1fr 520px;
+  --weather-card-width: 520px;
+  grid-template-columns: 1fr var(--weather-card-width);
   grid-template-rows: 1fr auto;
   column-gap: 32px;
   row-gap: 28px;
@@ -759,15 +760,15 @@ body.nav-active .daily-item.nav-focus { transform: translateY(-4px) scale(1.05);
 .detail-print .detail-fact { padding: 9px 18px; gap: 2px; }
 .detail-print .detail-fact strong { font-size: 27px; }
 
-/* The trash reminder sits in unused space above the unchanged weather card.
-   Match the 424px temperature square; absolute positioning reserves no grid space. */
-.weather-card { position: relative; }
+/* Sibling glass surfaces blur the same scene and share the weather column width.
+   The absolute banner leaves the weather layout untouched. */
 .weather-trash-banner {
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 424px;
+  top: -66px;
+  right: 0;
+  width: var(--weather-card-width);
+  height: 58px;
   justify-content: center;
+  border-radius: var(--radius);
   z-index: 1;
 }
