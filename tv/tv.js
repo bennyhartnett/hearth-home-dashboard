@@ -1193,6 +1193,7 @@ function closeDetail() {
   clearTimeout(detailIdleTimer);
   $("detail").hidden = true;
   $("detailBody").replaceChildren();
+  PrinterStatus.photo(printPhoto, null);
 }
 
 function armDetailIdle() {
@@ -1440,7 +1441,7 @@ function detailAi() {
   };
 }
 
-/* 3D print: a large webcam picture. The photo holder is kept between refreshes so the picture never blinks. */
+/* 3D print: large webcam video. The photo holder is kept between refreshes so the picture never blinks. */
 let lastPrint = null;
 const printPhoto = element("div", "detail-print-photo");
 function detailPrint() {

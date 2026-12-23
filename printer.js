@@ -15,7 +15,9 @@
       const age = Date.now() - Date.parse(printer?.checked_at);
       return printer?.active === true && age >= -60000 && age < FRESH_MS;
     }).sort((x, y) => Date.parse(y.printer.checked_at) - Date.parse(x.printer.checked_at))[0];
-    return live ? { ...live.printer, photoUrl: live.printer.photo ? new URL("api/printer.jpg", live.url).href : "" } : null;
+    if (!live) return null;
+    const at = (has, path) => has ? new URL(path, live.url).href : "";
+    return { ...live.printer, photoUrl: at(live.printer.photo, "api/printer.jpg"), videoUrl: at(live.printer.video, "api/printer.mjpg") };
   }
 
   function duration(seconds) {
@@ -53,20 +55,51 @@
     return n(print.percent) ? Math.max(0, Math.min(100, Math.floor(print.percent))) : 0;
   }
 
-  // Loads the next webcam frame off screen and swaps it in, so the picture never blinks.
+  const RENEW_MS = 60 * 1000;
+  const feeds = new WeakMap(); // host -> { shown, next, live, at, failedAt }
+  // Clearing src is what hangs up a live stream; taking the image off the page alone leaves it running.
+  function drop(img) {
+    if (!img) return;
+    img.onload = img.onerror = null;
+    img.removeAttribute("src");
+    img.remove();
+  }
+
+  // Shows live webcam video, or a new still each call if the agent has no video or the stream fails. Every
+  // picture loads off screen and is swapped in, so it never blinks. The stream is renewed each minute because
+  // a browser says nothing when one stalls. Pass null to stop.
   function photo(host, print) {
+    const feed = feeds.get(host) || {};
     host.hidden = !print?.photoUrl;
     if (host.hidden) {
-      while (host.firstChild) host.removeChild(host.firstChild);
+      drop(feed.next);
+      drop(feed.shown);
+      feeds.delete(host);
       return;
     }
-    const next = new Image();
+    feeds.set(host, feed);
+    const now = Date.now();
+    const live = !!print.videoUrl && !(now - feed.failedAt < RENEW_MS);
+    if (live && feed.live && now - feed.at < RENEW_MS) return;
+    drop(feed.next);
+    const next = feed.next = new Image();
     next.alt = "Webcam view of the 3D printer";
+    if (live && n(print.video_turn)) next.style.transform = "rotate(" + print.video_turn + "deg)";
     next.onload = () => {
-      while (host.firstChild) host.removeChild(host.firstChild);
+      next.onload = null;
+      drop(feed.shown);
+      feed.shown = next;
+      feed.next = null;
       host.appendChild(next);
     };
-    next.src = print.photoUrl + "?t=" + Date.now();
+    next.onerror = () => {
+      if (!live) return;
+      feed.live = false;
+      feed.failedAt = Date.now();
+    };
+    feed.live = live;
+    feed.at = now;
+    next.src = (live ? print.videoUrl : print.photoUrl) + "?t=" + now;
   }
 
   function el(tag, className, text) {
@@ -90,7 +123,7 @@
       main.append(head, meter, el("div", "print-facts"));
       const picture = el("button", "print-photo");
       picture.type = "button";
-      picture.setAttribute("aria-label", "Enlarge the printer webcam picture");
+      picture.setAttribute("aria-label", "Enlarge the printer webcam video");
       card.append(picture, main);
     }
     const picture = card.querySelector(".print-photo");

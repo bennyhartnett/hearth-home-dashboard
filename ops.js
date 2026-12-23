@@ -152,6 +152,7 @@
   printView.addEventListener("close", () => {
     clearInterval(printViewTimer);
     clearTimeout(printViewClose);
+    PrinterStatus.photo(printViewPhoto, null);
   });
   let inFlight = false;
   async function refresh() {
